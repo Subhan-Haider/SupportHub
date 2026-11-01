@@ -21,6 +21,9 @@ import attachmentsRoutes from './modules/attachments/attachments.routes';
 
 export const app = express();
 
+// Trust reverse proxy (Cloudflare, Nginx, PaaS) so req.ip and rate-limiter work correctly
+app.set('trust proxy', 1);
+
 // Security & Parsing
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
