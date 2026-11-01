@@ -71,7 +71,7 @@ export function DashboardOverviewPage() {
         </div>
 
         {/* Date Filter Buttons */}
-        <div className="flex items-center gap-1.5 bg-white border border-slate-200 p-1 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-1.5 bg-white border border-slate-200 p-1 rounded-xl shadow-2xs overflow-x-auto max-w-full">
           {[
             { label: 'Today', value: 'today' },
             { label: '7 Days', value: '7d' },
@@ -81,9 +81,9 @@ export function DashboardOverviewPage() {
             <button
               key={item.value}
               onClick={() => setRange(item.value)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                 range === item.value
-                  ? 'bg-emerald-600 text-white shadow-xs'
+                  ? 'bg-emerald-600 text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
@@ -96,10 +96,13 @@ export function DashboardOverviewPage() {
       {/* Main KPI Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Total Tickets */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+        <Link
+          to="/admin/tickets"
+          className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all group cursor-pointer block"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Tickets</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Total Tickets</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
               <Ticket className="w-4 h-4" />
             </div>
           </div>
@@ -107,13 +110,16 @@ export function DashboardOverviewPage() {
             <span className="text-2xl font-black text-slate-900">{metrics?.totalTickets ?? 0}</span>
             <span className="text-xs text-emerald-600 font-semibold">+{metrics?.ticketsToday ?? 0} today</span>
           </div>
-        </div>
+        </Link>
 
         {/* New / Action Required */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+        <Link
+          to="/admin/tickets?status=new"
+          className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-blue-300 hover:shadow-md transition-all group cursor-pointer block"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">New Tickets</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-blue-700 transition-colors">New Tickets</span>
+            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
               <Inbox className="w-4 h-4" />
             </div>
           </div>
@@ -121,7 +127,7 @@ export function DashboardOverviewPage() {
             <span className="text-2xl font-black text-slate-900">{metrics?.newTickets ?? 0}</span>
             <span className="text-xs text-blue-600 font-semibold">{metrics?.unassignedTickets ?? 0} unassigned</span>
           </div>
-        </div>
+        </Link>
 
         {/* Avg First Response */}
         <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
@@ -140,10 +146,13 @@ export function DashboardOverviewPage() {
         </div>
 
         {/* Resolved Count */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+        <Link
+          to="/admin/tickets?status=resolved"
+          className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all group cursor-pointer block"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Resolved</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Resolved</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
@@ -151,34 +160,46 @@ export function DashboardOverviewPage() {
             <span className="text-2xl font-black text-slate-900">{metrics?.resolvedTickets ?? 0}</span>
             <span className="text-xs text-slate-400 font-medium">{metrics?.avgResolutionHours ?? 0}h avg res</span>
           </div>
-        </div>
+        </Link>
       </div>
 
-      {/* Secondary Status Pipeline Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-4 rounded-2xl border border-slate-200">
-        <div className="text-center p-2 border-r border-slate-100 last:border-0">
-          <span className="text-[11px] font-semibold text-slate-400 block mb-1">Open</span>
-          <span className="text-lg font-bold text-slate-800">{metrics?.openTickets ?? 0}</span>
-        </div>
-        <div className="text-center p-2 border-r border-slate-100 last:border-0">
-          <span className="text-[11px] font-semibold text-slate-400 block mb-1">In Progress</span>
-          <span className="text-lg font-bold text-purple-700">{metrics?.inProgressTickets ?? 0}</span>
-        </div>
-        <div className="text-center p-2 border-r border-slate-100 last:border-0">
-          <span className="text-[11px] font-semibold text-slate-400 block mb-1">Waiting Customer</span>
-          <span className="text-lg font-bold text-amber-600">{metrics?.waitingCustomerTickets ?? 0}</span>
-        </div>
-        <div className="text-center p-2">
-          <span className="text-[11px] font-semibold text-slate-400 block mb-1">Closed</span>
-          <span className="text-lg font-bold text-slate-500">{metrics?.closedTickets ?? 0}</span>
-        </div>
+      {/* Secondary Status Pipeline Strip (Clickable 1-Click Navigation) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200 shadow-2xs">
+        <Link
+          to="/admin/tickets?status=open"
+          className="text-center p-2 sm:p-2.5 rounded-xl hover:bg-slate-50 transition-colors sm:border-r border-slate-100 block group cursor-pointer"
+        >
+          <span className="text-[11px] font-semibold text-slate-400 group-hover:text-slate-800 block mb-1">Open Tickets</span>
+          <span className="text-base sm:text-lg font-bold text-slate-800">{metrics?.openTickets ?? 0}</span>
+        </Link>
+        <Link
+          to="/admin/tickets?status=in_progress"
+          className="text-center p-2 sm:p-2.5 rounded-xl hover:bg-purple-50 transition-colors sm:border-r border-slate-100 block group cursor-pointer"
+        >
+          <span className="text-[11px] font-semibold text-slate-400 group-hover:text-purple-700 block mb-1">In Progress</span>
+          <span className="text-base sm:text-lg font-bold text-purple-700">{metrics?.inProgressTickets ?? 0}</span>
+        </Link>
+        <Link
+          to="/admin/tickets?status=waiting_customer"
+          className="text-center p-2 sm:p-2.5 rounded-xl hover:bg-amber-50 transition-colors sm:border-r border-slate-100 block group cursor-pointer"
+        >
+          <span className="text-[11px] font-semibold text-slate-400 group-hover:text-amber-700 block mb-1">Waiting Customer</span>
+          <span className="text-base sm:text-lg font-bold text-amber-600">{metrics?.waitingCustomerTickets ?? 0}</span>
+        </Link>
+        <Link
+          to="/admin/tickets?status=closed"
+          className="text-center p-2 sm:p-2.5 rounded-xl hover:bg-slate-50 transition-colors block group cursor-pointer"
+        >
+          <span className="text-[11px] font-semibold text-slate-400 group-hover:text-slate-700 block mb-1">Closed</span>
+          <span className="text-base sm:text-lg font-bold text-slate-500">{metrics?.closedTickets ?? 0}</span>
+        </Link>
       </div>
 
       {/* Real Visual Charts Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Ticket Volume Timeline (CSS / SVG Bar representation) */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-          <div className="flex items-center justify-between mb-6">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div>
               <h3 className="text-base font-bold text-slate-900">Ticket activity</h3>
               <p className="text-xs text-slate-500">Daily tickets created and resolved</p>

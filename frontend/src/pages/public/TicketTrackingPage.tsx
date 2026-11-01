@@ -684,7 +684,9 @@ export function TicketTrackingPage() {
                             }`}
                         >
                           {isAdmin ? (
-                            (msg.admin?.avatarUrl || msg.avatarUrl) && !failedAvatars[msg.id] ? (
+                            (msg.admin?.avatarUrl || msg.avatarUrl) &&
+                            !(msg.admin?.avatarUrl || msg.avatarUrl || '').includes('unavatar.io') &&
+                            !failedAvatars[msg.id] ? (
                               <img
                                 src={msg.admin?.avatarUrl || msg.avatarUrl}
                                 alt={msg.senderName}

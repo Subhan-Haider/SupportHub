@@ -379,7 +379,9 @@ export class TicketsService {
       messages: ticket.messages.map((message) => {
         const resolvedAdmin =
           message.admin || adminsByEmail.get(message.senderEmail?.trim().toLowerCase() || '') || null;
-        const resolvedAvatarUrl = resolvedAdmin?.avatarUrl || null;
+        const resolvedAvatarUrl = (resolvedAdmin?.avatarUrl && !resolvedAdmin.avatarUrl.includes('unavatar.io'))
+          ? resolvedAdmin.avatarUrl
+          : null;
 
         return {
           ...message,
@@ -611,7 +613,9 @@ export class TicketsService {
       ...ticket,
       messages: ticket.messages.map((message) => {
         const resolvedAdmin = message.admin || adminsByEmail.get(message.senderEmail?.trim().toLowerCase() || '') || null;
-        const resolvedAvatarUrl = resolvedAdmin?.avatarUrl || null;
+        const resolvedAvatarUrl = (resolvedAdmin?.avatarUrl && !resolvedAdmin.avatarUrl.includes('unavatar.io'))
+          ? resolvedAdmin.avatarUrl
+          : null;
 
         return {
           ...message,

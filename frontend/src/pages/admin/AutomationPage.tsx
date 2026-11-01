@@ -185,8 +185,8 @@ export function AutomationPage() {
 
       {/* Create Rule Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-in fade-in">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-md w-full p-4 sm:p-6 shadow-xl border border-slate-200 animate-in fade-in my-auto max-h-[92vh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900 mb-1">Create Automation Rule</h3>
             <p className="text-xs text-slate-500 mb-4">
               Define triggers, condition matchers, and automatic actions.
@@ -214,7 +214,7 @@ export function AutomationPage() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   label="Match Category"
                   placeholder="e.g. Technical Issue"
@@ -229,7 +229,7 @@ export function AutomationPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   label="Action: Set Priority"
                   placeholder="e.g. urgent"

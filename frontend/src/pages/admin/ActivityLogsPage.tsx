@@ -41,7 +41,8 @@ export function ActivityLogsPage() {
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <table className="w-full text-left border-collapse text-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">
               <th className="py-3 px-4">Action</th>
@@ -85,6 +86,7 @@ export function ActivityLogsPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

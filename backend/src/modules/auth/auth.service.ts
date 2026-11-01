@@ -47,6 +47,8 @@ const getProfileAvatarUrl = (profile: any, response: any): string | undefined =>
     ? avatarValue
     : avatarValue?.url || avatarValue?.src || avatarValue?.href;
   if (typeof rawAvatar !== 'string' || !rawAvatar.trim()) return undefined;
+  // Strip legacy unavatar.io URLs — they return robotic placeholder images
+  if (rawAvatar.includes('unavatar.io')) return undefined;
   try {
     const avatarUrl = new URL(rawAvatar.trim(), env.AUTH_API_URL);
     return avatarUrl.protocol === 'https:' || (avatarUrl.protocol === 'http:' && env.NODE_ENV !== 'production')
@@ -369,7 +371,7 @@ export class AuthService {
       email: admin.email,
       role: admin.role,
       externalUid: admin.externalUid,
-      avatarUrl: admin.avatarUrl || null,
+      avatarUrl: (admin.avatarUrl && !admin.avatarUrl.includes('unavatar.io')) ? admin.avatarUrl : null,
       permissions: admin.permissions.map((p) => p.permission),
       projects: admin.projectMembers.map((pm) => ({
         id: pm.project.id,

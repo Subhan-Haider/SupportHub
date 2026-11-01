@@ -254,7 +254,8 @@ export function EmailProvidersPage() {
       {/* Tab 2: Logs Table */}
       {activeTab === 'logs' && (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <table className="w-full text-left border-collapse text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
                 <th className="py-3 px-4">Event</th>
@@ -305,6 +306,7 @@ export function EmailProvidersPage() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

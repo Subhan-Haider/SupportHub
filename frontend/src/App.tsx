@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
+import { ToastProvider } from './components/ui/Toast';
 
 // Public pages
 import { ContactPage } from './pages/public/ContactPage';
@@ -30,7 +31,8 @@ import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <ToastProvider>
+        <BrowserRouter>
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<ContactPage />} />
@@ -66,6 +68,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   );
 }

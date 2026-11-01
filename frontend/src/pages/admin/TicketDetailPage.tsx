@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../../lib/api';
+import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/button';
 import { Textarea } from '../../components/ui/textarea';
 import { TicketStatusBadge } from '../../components/shared/TicketStatusBadge';
@@ -24,12 +25,16 @@ import {
   Clock,
   Eye,
   Check,
+  Copy,
+  UserCheck,
+  Sparkles,
 } from 'lucide-react';
 
 export function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { admin: currentAdmin } = useAuth();
+  const { toast } = useToast();
 
   const [ticket, setTicket] = useState<any>(null);
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
@@ -46,6 +51,32 @@ export function TicketDetailPage() {
 
   // Tag editing
   const [tagInput, setTagInput] = useState('');
+
+  const cannedSnippets = [
+    {
+      title: '👋 Acknowledge',
+      text: `Hi ${ticket?.customer?.name ? ticket.customer.name.split(' ')[0] : 'there'},\n\nThank you for contacting support! We have received your request and our engineering team is actively investigating. We will follow up with you as soon as we have an update.`,
+    },
+    {
+      title: '❓ Request Details',
+      text: `Hi ${ticket?.customer?.name ? ticket.customer.name.split(' ')[0] : 'there'},\n\nCould you please share a few additional details or a screenshot to help us isolate the issue and resolve it faster?\n\nThank you for your patience!`,
+    },
+    {
+      title: '✅ Issue Resolved',
+      text: `Hi ${ticket?.customer?.name ? ticket.customer.name.split(' ')[0] : 'there'},\n\nWe have investigated and resolved the issue you reported. Please verify on your end and let us know if everything is working smoothly!\n\nBest regards,\n${currentAdmin?.name || 'SupportHub Team'}`,
+    },
+  ];
+
+  const handleInsertSnippet = (snippetText: string) => {
+    setComposerText((prev) => (prev ? `${prev}\n\n${snippetText}` : snippetText));
+    toast.info('Response snippet inserted');
+  };
+
+  const handleCopy = (text: string, label: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied to clipboard!`);
+  };
 
   const loadTicket = async () => {
     try {
@@ -94,29 +125,43 @@ export function TicketDetailPage() {
 
       setComposerText('');
       setComposerFiles([]);
+      toast.success(composerMode === 'reply' ? 'Reply sent to customer!' : 'Internal note saved.');
       await loadTicket();
     } catch (err: any) {
-      alert(err.response?.data?.error?.message || 'Failed to send message');
+      toast.error(err.response?.data?.error?.message || 'Failed to send message');
     } finally {
       setIsSubmittingMessage(false);
+    }
+  };
+
+  const handleAssignToMe = async () => {
+    if (!currentAdmin) return;
+    try {
+      await api.patch(`/tickets/admin/${id}`, { assignedAdminId: currentAdmin.id });
+      await loadTicket();
+      toast.success('Ticket assigned to you!');
+    } catch {
+      toast.error('Failed to assign ticket');
     }
   };
 
   const handleStatusChange = async (newStatus: string) => {
     try {
       await api.patch(`/tickets/admin/${id}`, { status: newStatus });
+      toast.success(`Status updated to ${newStatus.replace('_', ' ')}`);
       loadTicket();
     } catch (e) {
-      alert('Failed to update status');
+      toast.error('Failed to update status');
     }
   };
 
   const handlePriorityChange = async (newPriority: string) => {
     try {
       await api.patch(`/tickets/admin/${id}`, { priority: newPriority });
+      toast.success(`Priority updated to ${newPriority}`);
       loadTicket();
     } catch (e) {
-      alert('Failed to update priority');
+      toast.error('Failed to update priority');
     }
   };
 
@@ -125,9 +170,11 @@ export function TicketDetailPage() {
       await api.patch(`/tickets/admin/${id}`, {
         assignedAdminId: newAdminId === '' ? null : newAdminId,
       });
+      const assigneeName = teamMembers.find((m) => m.id === newAdminId)?.name || 'Unassigned';
+      toast.success(`Assignee changed to ${assigneeName}`);
       loadTicket();
     } catch (e) {
-      alert('Failed to update assignee');
+      toast.error('Failed to update assignee');
     }
   };
 
@@ -141,6 +188,7 @@ export function TicketDetailPage() {
           tags: [...currentTags, newTag],
         });
         setTagInput('');
+        toast.success(`Tag #${newTag} added`);
         loadTicket();
       }
     }
@@ -151,6 +199,7 @@ export function TicketDetailPage() {
     await api.patch(`/tickets/admin/${id}`, {
       tags: currentTags.filter((t: string) => t !== tagName),
     });
+    toast.info(`Tag #${tagName} removed`);
     loadTicket();
   };
 
@@ -158,9 +207,10 @@ export function TicketDetailPage() {
     if (window.confirm(`Are you sure you want to permanently delete ticket ${ticket.reference}?`)) {
       try {
         await api.delete(`/tickets/admin/${id}`);
+        toast.success('Ticket deleted successfully');
         navigate('/admin/tickets');
       } catch (e) {
-        alert('Failed to delete ticket');
+        toast.error('Failed to delete ticket');
       }
     }
   };
@@ -188,27 +238,46 @@ export function TicketDetailPage() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       {/* Top action row */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link
             to="/admin/tickets"
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+            className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-base font-bold text-slate-900">{ticket.reference}</span>
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
+            <button
+              onClick={() => handleCopy(ticket.reference, 'Ticket reference')}
+              title="Click to copy ticket reference"
+              className="font-mono text-sm sm:text-base font-bold text-slate-900 hover:text-emerald-700 flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-slate-100 transition-colors cursor-pointer group"
+            >
+              <span>{ticket.reference}</span>
+              <Copy className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600" />
+            </button>
             <TicketStatusBadge status={ticket.status} />
             <PriorityBadge priority={ticket.priority} />
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {ticket.assignedAdminId !== currentAdmin?.id && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleAssignToMe}
+              className="text-slate-700 hover:bg-slate-50 text-xs flex-1 sm:flex-none justify-center"
+            >
+              <UserCheck className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+              Assign to Me
+            </Button>
+          )}
+
           {ticket.status !== 'resolved' && (
             <Button
               variant="outline"
               size="sm"
-              className="text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300"
+              className="text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300 text-xs flex-1 sm:flex-none justify-center"
               onClick={() => handleStatusChange('resolved')}
             >
               <Check className="w-3.5 h-3.5 mr-1" />
@@ -220,6 +289,7 @@ export function TicketDetailPage() {
               variant="outline"
               size="sm"
               onClick={() => handleStatusChange('open')}
+              className="text-xs flex-1 sm:flex-none justify-center"
             >
               Reopen Ticket
             </Button>
@@ -227,8 +297,9 @@ export function TicketDetailPage() {
           <Button
             variant="ghost"
             size="sm"
-            className="text-red-600 hover:bg-red-50"
+            className="text-red-600 hover:bg-red-50 text-xs shrink-0"
             onClick={handleDeleteTicket}
+            title="Delete Ticket"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </Button>
@@ -258,10 +329,14 @@ export function TicketDetailPage() {
               const isInternal = msg.isInternal;
               const isCurrentAdminMessage =
                 msg.senderEmail?.trim().toLowerCase() === currentAdmin?.email?.trim().toLowerCase();
-              const adminAvatarUrl = isAdmin && !isInternal
+              const rawAdminAvatar = isAdmin && !isInternal
                 ? msg.admin?.avatarUrl ||
                   msg.avatarUrl ||
                   (isCurrentAdminMessage ? currentAdmin?.avatarUrl : undefined)
+                : undefined;
+              // Strip legacy unavatar.io URLs — they return robotic placeholder images
+              const adminAvatarUrl = rawAdminAvatar && !rawAdminAvatar.includes('unavatar.io')
+                ? rawAdminAvatar
                 : undefined;
               const customerAvatarUrl = undefined;
 
@@ -366,39 +441,59 @@ export function TicketDetailPage() {
           </div>
 
           {/* Reply / Note Composer */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
             {/* Mode switch tabs */}
-            <div className="flex items-center gap-2 mb-4 border-b border-slate-100 pb-3">
+            <div className="grid grid-cols-2 gap-2 mb-4 border-b border-slate-100 pb-3">
               <button
                 type="button"
                 onClick={() => setComposerMode('reply')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   composerMode === 'reply'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Reply to Customer</span>
+                <span className="truncate">Reply to Customer</span>
               </button>
               <button
                 type="button"
                 onClick={() => setComposerMode('note')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   composerMode === 'note'
                     ? 'bg-amber-600 text-white shadow-xs'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 <Lock className="w-3.5 h-3.5" />
-                <span>Internal Note (Staff Only)</span>
+                <span className="truncate">Internal Note</span>
               </button>
             </div>
 
             <form onSubmit={handleSendMessage} className="space-y-4">
               {composerMode === 'note' && (
                 <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
-                  <strong>Internal Note:</strong> This note is stored securely and will <em>never</em> be emailed or visible to the customer.
+                  <strong>Internal Note:</strong> Stored securely for staff and never sent to the customer.
+                </div>
+              )}
+
+              {composerMode === 'reply' && (
+                <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1.5 no-scrollbar">
+                  <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1 mr-1 shrink-0">
+                    <Sparkles className="w-3 h-3 text-emerald-600" />
+                    Quick replies:
+                  </span>
+                  {cannedSnippets.map((snip, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleInsertSnippet(snip.text)}
+                      className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200/80 transition-colors cursor-pointer shrink-0"
+                      title="Click to insert template into reply"
+                    >
+                      {snip.title}
+                    </button>
+                  ))}
                 </div>
               )}
 
@@ -408,18 +503,18 @@ export function TicketDetailPage() {
                     ? `Reply to ${ticket.customer?.name} (will dispatch an email)...`
                     : 'Add a private note for other support agents...'
                 }
-                rows={5}
+                rows={4}
                 value={composerText}
                 onChange={(e) => setComposerText(e.target.value)}
                 required
               />
 
               {/* Attachments & Next Status */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                <div className="flex items-center justify-between sm:justify-start gap-3">
                   <label
                     htmlFor="detail-files"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-600 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-600 cursor-pointer px-2 py-1 rounded-md border border-slate-200 sm:border-transparent hover:bg-slate-50"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Attach files</span>
@@ -436,7 +531,7 @@ export function TicketDetailPage() {
 
                   {composerMode === 'reply' && (
                     <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                      <span>Status after reply:</span>
+                      <span className="hidden sm:inline">Next:</span>
                       <select
                         value={composerStatus}
                         onChange={(e) => setComposerStatus(e.target.value)}
@@ -454,7 +549,7 @@ export function TicketDetailPage() {
                 <Button
                   type="submit"
                   variant={composerMode === 'reply' ? 'primary' : 'secondary'}
-                  className={composerMode === 'note' ? 'bg-amber-600 text-white hover:bg-amber-700' : ''}
+                  className={`w-full sm:w-auto justify-center ${composerMode === 'note' ? 'bg-amber-600 text-white hover:bg-amber-700' : ''}`}
                   isLoading={isSubmittingMessage}
                 >
                   {composerMode === 'reply' ? (
@@ -592,12 +687,21 @@ export function TicketDetailPage() {
 
             <div>
               <span className="text-[11px] text-slate-400 block mb-0.5">Email</span>
-              <a
-                href={`mailto:${ticket.customer?.email}`}
-                className="text-xs font-semibold text-emerald-600 hover:underline"
-              >
-                {ticket.customer?.email}
-              </a>
+              <div className="flex items-center justify-between gap-1">
+                <a
+                  href={`mailto:${ticket.customer?.email}`}
+                  className="text-xs font-semibold text-emerald-600 hover:underline truncate"
+                >
+                  {ticket.customer?.email}
+                </a>
+                <button
+                  onClick={() => handleCopy(ticket.customer?.email, 'Customer email')}
+                  title="Copy customer email"
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                >
+                  <Copy className="w-3 h-3" />
+                </button>
+              </div>
             </div>
 
             <div className="pt-2 border-t border-slate-100">

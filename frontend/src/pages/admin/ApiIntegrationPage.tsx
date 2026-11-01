@@ -169,13 +169,13 @@ fun submitSupportTicket(name: String, email: String, subject: String, message: S
       </div>
 
       {/* Project Key Selector */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold text-slate-700 block mb-1">Active Integration Project</span>
           <select
             value={selectedKey}
             onChange={(e) => setSelectedKey(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-emerald-500"
+            className="w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-emerald-500"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.publicKey}>
@@ -186,9 +186,9 @@ fun submitSupportTicket(name: String, email: String, subject: String, message: S
         </div>
 
         <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex items-center gap-3">
-          <div>
+          <div className="min-w-0">
             <span className="text-[10px] text-slate-400 font-bold uppercase block">Selected Publishable Key</span>
-            <span className="font-mono text-xs font-bold text-slate-800">{selectedKey}</span>
+            <span className="font-mono text-xs font-bold text-slate-800 break-all">{selectedKey}</span>
           </div>
         </div>
       </div>
@@ -196,8 +196,8 @@ fun submitSupportTicket(name: String, email: String, subject: String, message: S
       {/* Code Snippets Box */}
       <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-md">
         {/* Tabs */}
-        <div className="bg-slate-950 px-6 py-3 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="bg-slate-950 px-4 sm:px-6 py-3 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1 sm:pb-0 no-scrollbar">
             {[
               { id: 'react', label: 'React / Next.js', icon: Globe },
               { id: 'html', label: 'HTML & Vanilla JS', icon: Code2 },
@@ -209,9 +209,9 @@ fun submitSupportTicket(name: String, email: String, subject: String, message: S
                 <button
                   key={tab.id}
                   onClick={() => setActiveSnippet(tab.id as any)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer ${
                     activeSnippet === tab.id
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800'
                   }`}
                 >
@@ -224,7 +224,7 @@ fun submitSupportTicket(name: String, email: String, subject: String, message: S
 
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-slate-700 transition-colors"
+            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-slate-700 transition-colors shrink-0 cursor-pointer"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied' : 'Copy Snippet'}</span>

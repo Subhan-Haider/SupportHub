@@ -253,17 +253,17 @@ export function ProjectsPage() {
 
       {/* Create / Edit Project Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 my-8">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 my-auto max-h-[92vh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900 mb-1">
               {editingProject ? 'Edit Project' : 'Create New Project'}
             </h3>
-            <p className="text-xs text-slate-500 mb-6">
+            <p className="text-xs text-slate-500 mb-4 sm:mb-6">
               Configure project branding, domain, support email, and ticket categories.
             </p>
 
             <form onSubmit={handleSave} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
                   label="Project Name"
                   placeholder="e.g. My Website"
@@ -294,7 +294,7 @@ export function ProjectsPage() {
                 onChange={(e) => setFormDescription(e.target.value)}
               />
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
                   label="Domain (Optional)"
                   placeholder="example.com"
@@ -311,7 +311,7 @@ export function ProjectsPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">Branding Color</label>
                   <div className="flex items-center gap-2">

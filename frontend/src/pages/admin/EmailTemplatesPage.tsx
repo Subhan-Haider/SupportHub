@@ -162,8 +162,27 @@ export function EmailTemplatesPage() {
 
       {/* Two column layout: Templates list (Left 28%) & Editor/Preview (Right 72%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Templates Sidebar */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
+        {/* Mobile Template Selector (visible on < lg) */}
+        <div className="lg:hidden bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-1.5">
+          <label className="block text-xs font-bold text-slate-700">Select Template to Edit</label>
+          <select
+            value={selectedTemplate?.id || ''}
+            onChange={(e) => {
+              const found = templates.find((t) => t.id === e.target.value);
+              if (found) selectTemplate(found);
+            }}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-emerald-500"
+          >
+            {templates.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.name} ({tpl.eventKey})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Desktop Templates Sidebar (hidden on < lg) */}
+        <div className="hidden lg:block lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">
             Automated Events ({templates.length})
           </h3>
@@ -174,7 +193,7 @@ export function EmailTemplatesPage() {
                 <button
                   key={tpl.id}
                   onClick={() => selectTemplate(tpl)}
-                  className={`w-full text-left p-3 rounded-xl text-xs transition-colors flex items-center justify-between ${
+                  className={`w-full text-left p-3 rounded-xl text-xs transition-colors flex items-center justify-between cursor-pointer ${
                     isSelected
                       ? 'bg-emerald-50 text-emerald-900 font-bold border border-emerald-200'
                       : 'text-slate-700 hover:bg-slate-50'

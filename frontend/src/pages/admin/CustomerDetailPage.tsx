@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../../lib/api';
+import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/button';
 import { Textarea } from '../../components/ui/textarea';
 import { TicketStatusBadge } from '../../components/shared/TicketStatusBadge';
@@ -20,6 +21,7 @@ import {
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [customer, setCustomer] = useState<any | null>(null);
   const [notes, setNotes] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -48,9 +50,9 @@ export function CustomerDetailPage() {
     try {
       setIsSavingNotes(true);
       await api.patch(`/customers/${id}`, { notes });
-      alert('Customer notes saved.');
+      toast.success('Customer notes saved successfully');
     } catch (e) {
-      alert('Failed to save notes');
+      toast.error('Failed to save notes');
     } finally {
       setIsSavingNotes(false);
     }
@@ -60,9 +62,10 @@ export function CustomerDetailPage() {
     if (!customer) return;
     try {
       await api.patch(`/customers/${id}`, { isBlocked: !customer.isBlocked });
+      toast.success(customer.isBlocked ? 'Customer unblocked' : 'Customer account blocked');
       loadCustomer();
     } catch (e) {
-      alert('Failed to update status');
+      toast.error('Failed to update customer status');
     }
   };
 
@@ -77,17 +80,17 @@ export function CustomerDetailPage() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
           <Link
             to="/admin/customers"
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900"
+            className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">{customer.name}</h1>
-            <p className="text-xs text-slate-400">{customer.email}</p>
+          <div className="truncate">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 truncate">{customer.name}</h1>
+            <p className="text-xs text-slate-400 truncate">{customer.email}</p>
           </div>
         </div>
 
@@ -95,6 +98,7 @@ export function CustomerDetailPage() {
           variant={customer.isBlocked ? 'primary' : 'danger'}
           size="sm"
           onClick={handleToggleBlock}
+          className="w-full sm:w-auto justify-center"
         >
           {customer.isBlocked ? 'Unblock Customer' : 'Block Customer'}
         </Button>
@@ -149,9 +153,9 @@ export function CustomerDetailPage() {
                 <div
                   key={t.id}
                   onClick={() => navigate(`/admin/tickets/${t.id}`)}
-                  className="p-4 hover:bg-slate-50 cursor-pointer transition-colors flex items-center justify-between"
+                  className="p-3.5 sm:p-4 hover:bg-slate-50 cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                 >
-                  <div className="truncate mr-4">
+                  <div className="truncate">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-mono text-xs font-bold text-slate-800">{t.reference}</span>
                       <span className="text-slate-300">&bull;</span>
@@ -161,7 +165,7 @@ export function CustomerDetailPage() {
                     <span className="text-[11px] text-slate-400">{formatDate(t.createdAt)}</span>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 self-start sm:self-auto shrink-0">
                     <TicketStatusBadge status={t.status} />
                     <PriorityBadge priority={t.priority} />
                   </div>
