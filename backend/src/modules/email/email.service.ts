@@ -22,7 +22,10 @@ export class EmailService {
         include: { emailProvider: true },
       });
       if (project?.emailProvider && project.emailProvider.isEnabled) {
-        providerRecord = project.emailProvider;
+        // Only use project provider if it's not a placeholder mock when real SMTP is enabled
+        if (project.emailProvider.type !== 'mock' || !env.SMTP_ENABLED) {
+          providerRecord = project.emailProvider;
+        }
       }
     }
 
@@ -32,12 +35,55 @@ export class EmailService {
       });
     }
 
+    // Prioritize configured SMTP from .env if enabled or if default was mock
+    if ((env.SMTP_ENABLED || !providerRecord || providerRecord.type === 'mock') && env.SMTP_USER && env.SMTP_PASSWORD) {
+      if (!providerRecord || providerRecord.type === 'mock') {
+        return {
+          provider: new SmtpEmailProvider({
+            name: 'Primary SMTP (Gmail / .env)',
+            type: 'smtp',
+            host: env.SMTP_HOST,
+            port: env.SMTP_PORT,
+            encryption: env.SMTP_SECURE ? 'ssl' : 'tls',
+            username: env.SMTP_USER,
+            password: env.SMTP_PASSWORD,
+            fromEmail: env.SMTP_FROM_EMAIL,
+            fromName: env.SMTP_FROM_NAME,
+            replyTo: env.SMTP_FROM_EMAIL,
+          }),
+          providerRecord: {
+            id: 'smtp-gmail-provider',
+            name: 'Primary SMTP (Gmail)',
+            fromEmail: env.SMTP_FROM_EMAIL,
+            fromName: env.SMTP_FROM_NAME,
+          },
+        };
+      }
+    }
+
     if (!providerRecord) {
       // Fallback to in-memory mock dispatcher
       return { provider: new MockEmailProvider() };
     }
 
-    // Instantiate appropriate provider
+    return this.instantiateProvider(providerRecord);
+  }
+
+  /**
+   * Retrieves specific provider by ID
+   */
+  async getProviderById(id: string): Promise<{ provider: IEmailProvider; providerRecord?: any }> {
+    const record = await prisma.emailProvider.findUnique({ where: { id } });
+    if (!record) {
+      return this.getProviderForProject();
+    }
+    return this.instantiateProvider(record);
+  }
+
+  /**
+   * Instantiates the provider instance according to type and encrypted credentials
+   */
+  instantiateProvider(providerRecord: any): { provider: IEmailProvider; providerRecord: any } {
     switch (providerRecord.type) {
       case 'smtp':
       case 'gmail_smtp': {
@@ -51,12 +97,12 @@ export class EmailService {
             type: providerRecord.type,
             host: providerRecord.host || env.SMTP_HOST,
             port: providerRecord.port || env.SMTP_PORT,
-            encryption: providerRecord.encryption || 'tls',
+            encryption: providerRecord.encryption || (env.SMTP_SECURE ? 'ssl' : 'tls'),
             username: providerRecord.username || env.SMTP_USER,
-            password: decryptedPassword,
+            password: decryptedPassword || env.SMTP_PASSWORD,
             fromEmail: providerRecord.fromEmail || env.SMTP_FROM_EMAIL,
             fromName: providerRecord.fromName || env.SMTP_FROM_NAME,
-            replyTo: providerRecord.replyTo || undefined,
+            replyTo: providerRecord.replyTo || env.SMTP_FROM_EMAIL,
           }),
           providerRecord,
         };

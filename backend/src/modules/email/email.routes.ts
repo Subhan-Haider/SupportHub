@@ -187,7 +187,7 @@ router.post('/admin/providers/:id/test', authenticateAdmin, async (req: Request,
     const { testEmail } = req.body;
     const recipient = testEmail || req.admin!.email;
 
-    const { provider } = await emailService.getProviderForProject();
+    const { provider } = await emailService.getProviderById(id);
     const connResult = await provider.testConnection();
 
     let sendResult = null;
@@ -356,7 +356,7 @@ router.post('/admin/templates/:id/test', authenticateAdmin, async (req: Request,
     const renderedHtml = renderEmail(template.bodyHtml, sampleVars, template.theme as EmailThemeType);
     const renderedText = renderTemplateString(template.bodyText, sampleVars);
 
-    const { provider } = await emailService.getProviderForProject();
+    const { provider } = await emailService.getProviderById(id);
     const result = await provider.sendEmail({
       to: targetEmail,
       subject: `[TEST PREVIEW] ${renderedSubject}`,

@@ -27,12 +27,15 @@ export const env = {
   JWT_AUDIENCE: process.env.JWT_AUDIENCE || 'supporthub',
 
   // SMTP Defaults
+  SMTP_ENABLED: process.env.SMTP_ENABLED === 'true' || process.env.SMTP_ENABLED === '1',
   SMTP_HOST: process.env.SMTP_HOST || 'smtp.gmail.com',
   SMTP_PORT: parseInt(process.env.SMTP_PORT || '587', 10),
   SMTP_USER: process.env.SMTP_USER || '',
-  SMTP_PASSWORD: process.env.SMTP_PASSWORD || '',
-  SMTP_FROM_EMAIL: process.env.SMTP_FROM_EMAIL || 'support@subhanh.com',
-  SMTP_FROM_NAME: process.env.SMTP_FROM_NAME || 'SupportHub',
+  SMTP_PASS: process.env.SMTP_PASS || process.env.SMTP_PASSWORD || '',
+  SMTP_PASSWORD: process.env.SMTP_PASS || process.env.SMTP_PASSWORD || '',
+  SMTP_SECURE: process.env.SMTP_SECURE === 'true' || process.env.SMTP_SECURE === '1' || process.env.SMTP_PORT === '465',
+  SMTP_FROM_EMAIL: process.env.SMTP_FROM || process.env.SMTP_FROM_EMAIL || 'support@subhan.tech',
+  SMTP_FROM_NAME: (process.env.SMTP_FROM_NAME || 'SupportHub').replace(/"/g, ''),
 
   // Upload limits
   MAX_FILE_SIZE: parseInt(process.env.MAX_FILE_SIZE || '15728640', 10), // 15MB

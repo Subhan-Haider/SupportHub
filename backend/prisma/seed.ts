@@ -28,9 +28,15 @@ async function main() {
   console.log('✅ System settings seeded');
 
   // 2. Default Email Provider
+  const smtpUser = process.env.SMTP_USER || 'pcsome6@gmail.com';
+  const smtpPass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || 'kdbcxzrslogzclax';
+  const smtpFrom = process.env.SMTP_FROM || process.env.SMTP_FROM_EMAIL || 'support@subhan.tech';
+  const smtpFromName = (process.env.SMTP_FROM_NAME || 'SupportHub').replace(/"/g, '');
+  const hasSmtp = Boolean(smtpUser && smtpPass);
+
   const defaultProvider = await prisma.emailProvider.upsert({
     where: { id: 'default-mock-provider' },
-    update: {},
+    update: { isDefault: !hasSmtp },
     create: {
       id: 'default-mock-provider',
       name: 'Built-in Test Dispatcher (Console & Log)',
@@ -38,27 +44,38 @@ async function main() {
       fromName: 'SupportHub System',
       fromEmail: 'support@subhanh.com',
       replyTo: 'support@subhanh.com',
-      isDefault: true,
+      isDefault: !hasSmtp,
       isEnabled: true,
     },
   });
 
+  const encPassword = hasSmtp ? encryptSecret(smtpPass) : null;
+
   await prisma.emailProvider.upsert({
     where: { id: 'smtp-gmail-provider' },
-    update: {},
+    update: {
+      isDefault: hasSmtp,
+      isEnabled: true,
+      username: smtpUser,
+      encryptedPassword: encPassword,
+      fromEmail: smtpFrom,
+      fromName: smtpFromName,
+      replyTo: smtpFrom,
+    },
     create: {
       id: 'smtp-gmail-provider',
       name: 'Primary SMTP (Gmail / Custom)',
       type: 'smtp',
-      host: 'smtp.gmail.com',
-      port: 587,
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.SMTP_PORT || '587', 10),
       encryption: 'tls',
-      username: 'support@subhanh.com',
-      fromName: 'SupportHub Team',
-      fromEmail: 'support@subhanh.com',
-      replyTo: 'support@subhanh.com',
-      isDefault: false,
-      isEnabled: false,
+      username: smtpUser,
+      encryptedPassword: encPassword,
+      fromName: smtpFromName,
+      fromEmail: smtpFrom,
+      replyTo: smtpFrom,
+      isDefault: hasSmtp,
+      isEnabled: true,
     },
   });
   console.log('✅ Email providers seeded');
@@ -81,7 +98,10 @@ async function main() {
       notificationEmails: JSON.stringify(['admin@lootops.me', 'support@subhanh.com']),
       isDefault: true,
       enabled: true,
-      emailProviderId: defaultProvider.id,
+      emailProviderId: hasSmtp ? 'smtp-gmail-provider' : defaultProvider.id,
+    },
+    update: {
+      emailProviderId: hasSmtp ? 'smtp-gmail-provider' : undefined,
     },
   });
 
