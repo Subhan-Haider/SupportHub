@@ -92,46 +92,6 @@ export function TicketTrackingPage() {
     }
   };
 
-  // Direct verification by matching the email used to submit the ticket
-  const handleVerifyMatchingEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanRef = reference.trim();
-    const cleanEmail = email.trim();
-
-    if (!cleanRef) {
-      setError('Please enter your ticket reference number.');
-      return;
-    }
-    if (!cleanEmail) {
-      setError('Please enter the matching email address used for this ticket.');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      setError(null);
-      setInfoMessage(null);
-
-      const res = await api.post(`/tickets/${cleanRef}/verify-email`, {
-        email: cleanEmail,
-      });
-
-      if (res.data.success && res.data.token) {
-        const receivedToken = res.data.token;
-        setToken(receivedToken);
-        sessionStorage.setItem(`tkt_token_${cleanRef}`, receivedToken);
-        await loadTicket(cleanRef, receivedToken);
-      }
-    } catch (err: any) {
-      const msg =
-        err.response?.data?.error?.message ||
-        'The email address entered does not match this ticket. Please enter the email address used when submitting this ticket.';
-      setError(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   // Request a 6-digit verification code sent to the matching email
   const handleRequestCode = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -309,10 +269,10 @@ export function TicketTrackingPage() {
             </div>
 
             <h2 className="text-xl font-semibold tracking-tight text-slate-950">
-              Verify &amp; Track Ticket
+              Verify your email to view this ticket
             </h2>
             <p className="text-xs sm:text-sm leading-relaxed text-slate-500 mt-1 mb-6">
-              To protect your privacy, enter your ticket reference and the matching email address used when submitting.
+              Enter your ticket reference and the email used when you submitted it. We’ll send a one-time code before showing ticket details.
             </p>
 
             {error && (
@@ -322,7 +282,7 @@ export function TicketTrackingPage() {
               </div>
             )}
 
-            <form onSubmit={handleVerifyMatchingEmail} className="space-y-4">
+            <form onSubmit={handleRequestCode} className="space-y-4">
               <div>
                 <Input
                   label="Ticket Reference"
@@ -338,7 +298,7 @@ export function TicketTrackingPage() {
 
               <div>
                 <Input
-                  label="Matching Email Address"
+                  label="Email address used for this ticket"
                   type="email"
                   placeholder="you@example.com"
                   value={email}
@@ -349,7 +309,7 @@ export function TicketTrackingPage() {
                   required
                 />
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Must match the email address associated with this ticket
+                  We’ll send a 6-digit verification code to this address.
                 </p>
               </div>
 
@@ -358,30 +318,9 @@ export function TicketTrackingPage() {
                 className="w-full rounded-xl py-3 font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
                 isLoading={isLoading}
               >
-                <Search className="w-4 h-4 mr-2" />
-                View Ticket
+                <Mail className="w-4 h-4 mr-2" />
+                Send verification code
               </Button>
-
-              <div className="relative my-4">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-100" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white px-2 text-slate-400 font-semibold tracking-wider">
-                    Or
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleRequestCode}
-                disabled={isLoading || !reference.trim() || !email.trim()}
-                className="w-full py-2.5 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50/50 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Mail className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Send 6-digit email verification code</span>
-              </button>
             </form>
           </div>
         )}

@@ -241,47 +241,6 @@ export class TicketsService {
   }
 
   /**
-   * Directly verify customer access by matching the email address used for the ticket
-   */
-  async verifyMatchingEmail(reference: string, email: string) {
-    const cleanEmail = email.trim().toLowerCase();
-    const ticket = await prisma.ticket.findUnique({
-      where: { reference: reference.trim() },
-      include: { customer: true, project: true },
-    });
-
-    if (!ticket) {
-      throw new Error(`Ticket with reference "${reference}" was not found. Please check your reference.`);
-    }
-
-    if (ticket.customer.email.trim().toLowerCase() !== cleanEmail) {
-      throw new Error(`The email address entered does not match ticket "${reference}". Please enter the exact email address used when submitting this ticket.`);
-    }
-
-    // Email matches! Generate a verified access token valid for 48 hours
-    const token = crypto.randomBytes(32).toString('hex');
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000); // 48 hours
-
-    await prisma.customerVerification.create({
-      data: {
-        customerId: ticket.customerId,
-        ticketId: ticket.id,
-        token,
-        code,
-        usedAt: new Date(),
-        expiresAt,
-      },
-    });
-
-    return {
-      success: true,
-      message: 'Email matched and verified successfully.',
-      token,
-    };
-  }
-
-  /**
    * Verify Code and Return Access Token
    */
   async verifyCode(reference: string, code: string) {

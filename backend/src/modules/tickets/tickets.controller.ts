@@ -48,24 +48,6 @@ export async function createTicketHandler(req: Request, res: Response, next: Nex
   }
 }
 
-export async function verifyMatchingEmailHandler(req: Request, res: Response, next: NextFunction) {
-  try {
-    const { reference } = req.params;
-    const { email } = z.object({ email: z.string().email('Please enter a valid email address') }).parse(req.body);
-
-    const result = await ticketsService.verifyMatchingEmail(reference, email);
-    return res.json(result);
-  } catch (err: any) {
-    return res.status(400).json({
-      success: false,
-      error: {
-        code: 'EMAIL_MISMATCH',
-        message: err.message || 'The email address entered does not match this ticket.',
-      },
-    });
-  }
-}
-
 export async function requestVerificationHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const { reference } = req.params;
