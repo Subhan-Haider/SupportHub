@@ -4,6 +4,7 @@ import {
   exchangeHandler,
   forgotPasswordHandler,
   getMeHandler,
+  getTeamMembersHandler,
   updateProfileHandler,
   uploadAvatarHandler,
   logoutHandler,
@@ -19,6 +20,7 @@ router.post('/exchange', exchangeHandler);
 router.post('/forgot-password', forgotPasswordHandler);
 router.post('/logout', logoutHandler);
 router.get('/me', authenticateAdmin, getMeHandler);
+router.get('/team', authenticateAdmin, getTeamMembersHandler);
 router.patch('/profile', authenticateAdmin, updateProfileHandler);
 router.put('/profile', authenticateAdmin, updateProfileHandler);
 router.post('/avatar', authenticateAdmin, upload.single('avatar'), uploadAvatarHandler);

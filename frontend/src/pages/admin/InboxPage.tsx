@@ -264,9 +264,8 @@ export function InboxPage() {
                 {activeTicket.messages?.map((msg: any) => {
                   const isAdmin = msg.senderType === 'admin';
                   const isInternal = msg.isInternal;
-                  // Strip legacy unavatar.io URLs — they return robotic placeholder images
                   const rawMsgAvatar = msg.admin?.avatarUrl || msg.avatarUrl || (msg.senderEmail === admin?.email ? admin?.avatarUrl : undefined);
-                  const msgAvatarUrl = rawMsgAvatar && !rawMsgAvatar.includes('unavatar.io') ? rawMsgAvatar : null;
+                  const msgAvatarUrl = rawMsgAvatar || null;
 
                   return (
                     <div

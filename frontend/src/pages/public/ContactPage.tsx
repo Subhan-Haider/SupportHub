@@ -238,15 +238,6 @@ export function ContactPage() {
       });
 
       if (res.data.success) {
-        if (res.data.customerToken && res.data.reference) {
-          saveCustomerTicketSession(
-            res.data.reference,
-            res.data.customerToken,
-            values.email.trim(),
-            values.subject.trim()
-          );
-        }
-
         navigate('/success', {
           state: {
             reference: res.data.reference,

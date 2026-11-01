@@ -37,30 +37,11 @@ export async function createTicketHandler(req: Request, res: Response, next: Nex
       files,
     }, clientIp);
 
-    // Set 3-day (72-hour) authentication cookie for newly created ticket
-    const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
-    if (result.customerToken) {
-      res.cookie(`supporthub_tkt_${result.reference}`, result.customerToken, {
-        maxAge: threeDaysMs,
-        httpOnly: false,
-        sameSite: 'lax',
-        path: '/',
-      });
-      res.cookie('supporthub_customer_email', validated.email.trim(), {
-        maxAge: threeDaysMs,
-        httpOnly: false,
-        sameSite: 'lax',
-        path: '/',
-      });
-    }
-
     return res.status(201).json({
       success: true,
       message: 'Your message has been successfully submitted.',
       reference: result.reference,
-      customerToken: result.customerToken,
       customerEmail: validated.email.trim(),
-      expiresAt: result.expiresAt,
       ticket: result,
     });
   } catch (err: any) {

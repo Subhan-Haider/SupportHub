@@ -42,6 +42,7 @@ export function AdminLayout() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [avatarRefreshKey, setAvatarRefreshKey] = useState(() => Date.now());
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [editName, setEditName] = useState('');
   const [editAvatarUrl, setEditAvatarUrl] = useState('');
@@ -52,7 +53,11 @@ export function AdminLayout() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const displayAvatar = admin?.avatarUrl || '/default-avatar.jpg';
+  const refreshAvatarUrl = (url: string) =>
+    `${url}${url.includes('?') ? '&' : '?'}avatar_refresh=${avatarRefreshKey}`;
+  const displayAvatar = admin?.avatarUrl
+    ? refreshAvatarUrl(admin.avatarUrl)
+    : '/default-avatar.jpg';
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -110,6 +115,7 @@ export function AdminLayout() {
       if (res.data.success && res.data.avatarUrl) {
         setEditAvatarUrl(res.data.avatarUrl);
         await updateProfile({ avatarUrl: res.data.avatarUrl });
+        setAvatarRefreshKey(Date.now());
         setProfileSuccessMsg('Photo uploaded and updated successfully!');
         toast.success('Profile photo uploaded and updated!');
       }
@@ -130,6 +136,7 @@ export function AdminLayout() {
         name: editName.trim(),
         avatarUrl: cleanAvatar || null,
       });
+      setAvatarRefreshKey(Date.now());
       setProfileSuccessMsg('Profile updated successfully!');
       toast.success('Administrator profile updated successfully!');
       setTimeout(() => {
@@ -553,7 +560,7 @@ export function AdminLayout() {
               <div className="flex items-center gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                 <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center shrink-0 ring-2 ring-emerald-500/20 shadow-xs">
                   <img
-                    src={editAvatarUrl || displayAvatar || '/default-avatar.jpg'}
+                    src={editAvatarUrl ? refreshAvatarUrl(editAvatarUrl) : displayAvatar}
                     alt="Avatar Preview"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"

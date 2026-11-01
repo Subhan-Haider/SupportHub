@@ -108,6 +108,22 @@ export async function getMeHandler(req: Request, res: Response, next: NextFuncti
   }
 }
 
+export async function getTeamMembersHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.admin) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      });
+    }
+
+    const members = await authService.getTeamMembers();
+    return res.json({ success: true, members });
+  } catch (err: any) {
+    next(err);
+  }
+}
+
 export async function updateProfileHandler(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.admin) {

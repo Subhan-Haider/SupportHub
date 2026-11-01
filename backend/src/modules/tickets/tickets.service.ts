@@ -182,29 +182,13 @@ export class TicketsService {
       }).catch(console.error);
     }
 
-    // 8. Generate 3-Day Customer Access Token for seamless immediate tracking
-    const customerToken = crypto.randomBytes(32).toString('hex');
-    const sessionExpiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days (72 hours)
-    await prisma.customerVerification.create({
-      data: {
-        customerId: customer!.id,
-        ticketId: ticket.id,
-        token: customerToken,
-        code: 'DIRECT_ACCESS',
-        usedAt: new Date(),
-        expiresAt: sessionExpiresAt,
-      },
-    });
-
     return {
       id: ticket.id,
       reference: ticket.reference,
       subject: ticket.subject,
       status: ticket.status,
       createdAt: ticket.createdAt,
-      customerToken,
       customerEmail: cleanEmail,
-      expiresAt: sessionExpiresAt.toISOString(),
     };
   }
 

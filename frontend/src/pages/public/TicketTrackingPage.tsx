@@ -303,37 +303,43 @@ export function TicketTrackingPage() {
     <div className="min-h-screen bg-[#f7f8f7] text-slate-900 flex flex-col justify-between font-sans selection:bg-emerald-100 selection:text-emerald-900">
       {/* Header */}
       <header className="bg-[#f7f8f7] border-b border-slate-200/70 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="SupportHub Logo" className="w-8 h-8 rounded-xl object-contain shadow-xs shadow-emerald-600/20" />
-            <span className="font-bold text-slate-900 tracking-tight text-base">SupportHub</span>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+          <Link to="/" className="flex items-center gap-2 shrink-0">
+            <img src="/logo.png" alt="SupportHub Logo" className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl object-contain shadow-xs shadow-emerald-600/20 shrink-0" />
+            <span className="font-bold text-slate-900 tracking-tight text-sm sm:text-base shrink-0">SupportHub</span>
           </Link>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {stage === 'view_ticket' && (
               <>
                 <button
                   onClick={handleTrackAnother}
-                  className="text-xs font-semibold text-slate-600 hover:text-emerald-700 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+                  title="Lookup another ticket"
+                  aria-label="Lookup another ticket"
+                  className="whitespace-nowrap text-xs font-semibold text-slate-600 hover:text-emerald-700 flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
                 >
-                  <Search className="w-3.5 h-3.5" />
-                  <span>Lookup another</span>
+                  <Search className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="hidden sm:inline">Lookup another</span>
+                  <span className="sm:hidden text-[11px]">Lookup</span>
                 </button>
                 <button
                   onClick={handleSignOutTicket}
                   title="Sign out of this ticket session on this browser"
-                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-white transition-colors cursor-pointer"
+                  aria-label="Sign out of this ticket session"
+                  className="whitespace-nowrap text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg border border-rose-200 bg-white transition-colors cursor-pointer shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign out</span>
+                  <span className="hidden sm:inline">Sign out</span>
                 </button>
               </>
             )}
             <Link
               to="/"
-              className="text-sm font-medium text-slate-600 hover:text-emerald-700 flex items-center gap-2 transition-colors ml-1"
+              title="Contact support"
+              className="whitespace-nowrap text-xs sm:text-sm font-medium text-slate-600 hover:text-emerald-700 flex items-center gap-1 sm:gap-2 transition-colors shrink-0 px-2 sm:px-0 py-1.5 sm:py-0 border border-slate-200 sm:border-0 rounded-lg sm:rounded-none bg-white sm:bg-transparent"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Contact support</span>
+              <span className="hidden sm:inline">Contact support</span>
+              <span className="sm:hidden text-[11px]">New</span>
             </Link>
           </div>
         </div>
@@ -685,7 +691,6 @@ export function TicketTrackingPage() {
                         >
                           {isAdmin ? (
                             (msg.admin?.avatarUrl || msg.avatarUrl) &&
-                            !(msg.admin?.avatarUrl || msg.avatarUrl || '').includes('unavatar.io') &&
                             !failedAvatars[msg.id] ? (
                               <img
                                 src={msg.admin?.avatarUrl || msg.avatarUrl}

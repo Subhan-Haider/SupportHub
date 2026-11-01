@@ -371,7 +371,7 @@ export class AuthService {
       email: admin.email,
       role: admin.role,
       externalUid: admin.externalUid,
-      avatarUrl: (admin.avatarUrl && !admin.avatarUrl.includes('unavatar.io')) ? admin.avatarUrl : null,
+      avatarUrl: admin.avatarUrl || null,
       permissions: admin.permissions.map((p) => p.permission),
       projects: admin.projectMembers.map((pm) => ({
         id: pm.project.id,
@@ -380,6 +380,14 @@ export class AuthService {
         role: pm.role,
       })),
     };
+  }
+
+  async getTeamMembers() {
+    return prisma.externalAdminMapping.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, email: true, role: true, avatarUrl: true },
+      orderBy: { name: 'asc' },
+    });
   }
 
   /**

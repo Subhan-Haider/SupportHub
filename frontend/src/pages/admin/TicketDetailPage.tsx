@@ -94,8 +94,11 @@ export function TicketDetailPage() {
 
   useEffect(() => {
     loadTicket();
-    api.get('/team').then((res) => {
-      if (res.data.success) setTeamMembers(res.data.members);
+    api.get('/auth/team').then((res) => {
+      if (res.data.success) setTeamMembers(res.data.members || []);
+    }).catch((err) => {
+      console.error('Failed to load assignable admins', err);
+      setTeamMembers([]);
     });
   }, [id]);
 
@@ -334,10 +337,7 @@ export function TicketDetailPage() {
                   msg.avatarUrl ||
                   (isCurrentAdminMessage ? currentAdmin?.avatarUrl : undefined)
                 : undefined;
-              // Strip legacy unavatar.io URLs — they return robotic placeholder images
-              const adminAvatarUrl = rawAdminAvatar && !rawAdminAvatar.includes('unavatar.io')
-                ? rawAdminAvatar
-                : undefined;
+              const adminAvatarUrl = rawAdminAvatar;
               const customerAvatarUrl = undefined;
 
               return (

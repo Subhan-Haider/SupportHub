@@ -31,14 +31,7 @@ const clearAdminSession = () => {
   localStorage.removeItem('supporthub_admin');
 };
 
-const normalizeAdminUser = (adminUser: AdminUser): AdminUser => {
-  // Strip any legacy unavatar.io URLs so users never get strange third-party pixelated avatars
-  const cleanAvatar = adminUser.avatarUrl?.includes('unavatar.io') ? undefined : adminUser.avatarUrl;
-  return {
-    ...adminUser,
-    avatarUrl: cleanAvatar || undefined,
-  };
-};
+const normalizeAdminUser = (adminUser: AdminUser): AdminUser => adminUser;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [admin, setAdmin] = useState<AdminUser | null>(() => {
@@ -100,11 +93,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = async (data: { name?: string; avatarUrl?: string | null }) => {
     const res = await api.patch('/auth/profile', data);
-    if (res.data.success && res.data.admin) {
-      const normalized = normalizeAdminUser(res.data.admin);
-      setAdmin(normalized);
-      localStorage.setItem('supporthub_admin', JSON.stringify(normalized));
+    if (!res.data.success || !res.data.admin) {
+      throw new Error(res.data.error?.message || 'Profile update was not saved. Please try again.');
     }
+
+    const normalized = normalizeAdminUser(res.data.admin);
+    setAdmin(normalized);
+    localStorage.setItem('supporthub_admin', JSON.stringify(normalized));
   };
 
   const forgotPassword = async (email: string): Promise<string> => {
