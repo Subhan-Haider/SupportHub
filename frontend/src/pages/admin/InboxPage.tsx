@@ -262,11 +262,16 @@ export function InboxPage() {
                                 src={msg.admin?.avatarUrl || msg.avatarUrl || (msg.senderEmail === admin?.email ? admin?.avatarUrl : undefined)}
                                 alt={msg.senderName}
                                 className="h-full w-full object-cover"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src = '/default-avatar.jpg';
+                                }}
                               />
-                            ) : isAdmin ? (
-                              <span>{msg.senderName?.trim()?.charAt(0)?.toUpperCase() || 'S'}</span>
                             ) : (
-                              <span>{msg.senderName?.trim()?.charAt(0)?.toUpperCase() || <User className="w-3 h-3 text-slate-500" />}</span>
+                              <img
+                                src="/default-avatar.jpg"
+                                alt={msg.senderName || (isAdmin ? 'Admin' : 'Customer')}
+                                className="h-full w-full object-cover"
+                              />
                             )}
                           </div>
                           <span className="font-bold text-slate-900">{msg.senderName}</span>

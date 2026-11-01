@@ -288,12 +288,6 @@ export function ContactPage() {
               <span>Track Ticket</span>
             </Link>
 
-            <Link
-              to="/admin"
-              className="text-xs font-medium text-slate-400 hover:text-slate-700 transition-colors pl-3 border-l border-slate-200"
-            >
-              Staff Portal
-            </Link>
           </div>
         </div>
       </header>

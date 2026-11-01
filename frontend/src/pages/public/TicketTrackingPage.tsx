@@ -700,12 +700,16 @@ export function TicketTrackingPage() {
                                 referrerPolicy="no-referrer"
                               />
                             ) : (
-                              <span>{msg.senderName?.trim()?.charAt(0)?.toUpperCase() || 'S'}</span>
+                              <img
+                                src="/default-avatar.jpg"
+                                alt={msg.senderName || 'Support Agent'}
+                                className="h-full w-full object-cover"
+                              />
                             )
                           ) : (
                             <img
-                              src="/default-avatar.svg"
-                              alt=""
+                              src="/default-avatar.jpg"
+                              alt={msg.senderName || 'Customer'}
                               className="h-full w-full object-cover"
                               aria-hidden="true"
                             />

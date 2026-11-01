@@ -32,9 +32,11 @@ const clearAdminSession = () => {
 };
 
 const normalizeAdminUser = (adminUser: AdminUser): AdminUser => {
+  // Strip any legacy unavatar.io URLs so users never get strange third-party pixelated avatars
+  const cleanAvatar = adminUser.avatarUrl?.includes('unavatar.io') ? undefined : adminUser.avatarUrl;
   return {
     ...adminUser,
-    avatarUrl: adminUser.avatarUrl || (adminUser.email ? `https://unavatar.io/${encodeURIComponent(adminUser.email)}` : undefined),
+    avatarUrl: cleanAvatar || undefined,
   };
 };
 

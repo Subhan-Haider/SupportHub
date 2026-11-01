@@ -196,7 +196,7 @@ export class AuthService {
         email: adminRecord.email,
         role: adminRecord.role,
         externalUid: adminRecord.externalUid,
-        avatarUrl: adminRecord.avatarUrl || (adminRecord.email ? `https://unavatar.io/${encodeURIComponent(adminRecord.email)}` : null),
+        avatarUrl: adminRecord.avatarUrl || null,
       },
     };
   }
@@ -336,7 +336,7 @@ export class AuthService {
         email: adminRecord.email,
         role: adminRecord.role,
         externalUid: adminRecord.externalUid,
-        avatarUrl: adminRecord.avatarUrl || (adminRecord.email ? `https://unavatar.io/${encodeURIComponent(adminRecord.email)}` : null),
+        avatarUrl: adminRecord.avatarUrl || null,
       },
     };
   }
@@ -369,7 +369,7 @@ export class AuthService {
       email: admin.email,
       role: admin.role,
       externalUid: admin.externalUid,
-      avatarUrl: admin.avatarUrl || (admin.email ? `https://unavatar.io/${encodeURIComponent(admin.email)}` : null),
+      avatarUrl: admin.avatarUrl || null,
       permissions: admin.permissions.map((p) => p.permission),
       projects: admin.projectMembers.map((pm) => ({
         id: pm.project.id,

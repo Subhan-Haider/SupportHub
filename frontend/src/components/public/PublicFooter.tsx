@@ -22,8 +22,6 @@ export function PublicFooter() {
           <Link to="/privacy" className="transition-colors hover:text-emerald-700">Privacy</Link>
           <span className="text-slate-300" aria-hidden="true">&bull;</span>
           <Link to="/terms" className="transition-colors hover:text-emerald-700">Terms</Link>
-          <span className="text-slate-300" aria-hidden="true">&bull;</span>
-          <Link to="/admin" className="transition-colors hover:text-emerald-700">Staff Center</Link>
         </nav>
       </div>
     </footer>

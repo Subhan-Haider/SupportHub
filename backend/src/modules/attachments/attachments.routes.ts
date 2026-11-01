@@ -8,6 +8,20 @@ import { env } from '../../config/env';
 const router = Router();
 
 /**
+ * GET /api/v1/attachments/avatar/:filename
+ * Public avatar image streaming endpoint
+ */
+router.get('/avatar/:filename', (req: Request, res: Response) => {
+  const filename = path.basename(req.params.filename);
+  const filePath = path.join(env.UPLOAD_DIR, filename);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ success: false, message: 'Avatar image not found' });
+  }
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(filePath);
+});
+
+/**
  * GET /api/v1/attachments/:id
  * Secure download endpoint.
  * Requires either:

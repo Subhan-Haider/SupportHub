@@ -611,10 +611,7 @@ export class TicketsService {
       ...ticket,
       messages: ticket.messages.map((message) => {
         const resolvedAdmin = message.admin || adminsByEmail.get(message.senderEmail?.trim().toLowerCase() || '') || null;
-        const emailForAvatar = (resolvedAdmin as any)?.email || message.senderEmail;
-        const resolvedAvatarUrl =
-          resolvedAdmin?.avatarUrl ||
-          (emailForAvatar ? `https://unavatar.io/${encodeURIComponent(emailForAvatar)}` : null);
+        const resolvedAvatarUrl = resolvedAdmin?.avatarUrl || null;
 
         return {
           ...message,

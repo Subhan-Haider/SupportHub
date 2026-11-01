@@ -282,37 +282,35 @@ export function TicketDetailPage() {
                         className={`w-8 h-8 rounded-full overflow-hidden shrink-0 flex items-center justify-center text-xs font-bold ${
                           isInternal
                             ? 'bg-amber-600 text-white'
-                            : isAdmin
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-200 text-slate-700'
+                            : 'bg-slate-100 ring-1 ring-slate-200/80'
                         }`}
                       >
-                        {adminAvatarUrl && !failedMessageAvatars[msg.id] ? (
-                          <img
-                            src={adminAvatarUrl}
-                            alt={`${msg.senderName || 'Admin'} profile`}
-                            className="h-full w-full object-cover"
-                            onError={() =>
-                              setFailedMessageAvatars((current) => ({ ...current, [msg.id]: true }))
-                            }
-                            referrerPolicy="no-referrer"
-                          />
-                        ) : customerAvatarUrl && !failedMessageAvatars[msg.id] ? (
-                          <img
-                            src={customerAvatarUrl}
-                            alt={`${msg.senderName || 'Customer'} profile`}
-                            className="h-full w-full object-cover"
-                            onError={() =>
-                              setFailedMessageAvatars((current) => ({ ...current, [msg.id]: true }))
-                            }
-                            referrerPolicy="no-referrer"
-                          />
-                        ) : isInternal ? (
+                        {isInternal ? (
                           <Lock className="w-3.5 h-3.5" />
                         ) : isAdmin ? (
-                          (msg.senderName?.trim()?.[0] || 'A').toUpperCase()
+                          adminAvatarUrl && !failedMessageAvatars[msg.id] ? (
+                            <img
+                              src={adminAvatarUrl}
+                              alt={`${msg.senderName || 'Admin'} profile`}
+                              className="h-full w-full object-cover"
+                              onError={() =>
+                                setFailedMessageAvatars((current) => ({ ...current, [msg.id]: true }))
+                              }
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : (
+                            <img
+                              src="/default-avatar.jpg"
+                              alt={`${msg.senderName || 'Admin'} profile`}
+                              className="h-full w-full object-cover"
+                            />
+                          )
                         ) : (
-                          <User className="w-3.5 h-3.5" />
+                          <img
+                            src="/default-avatar.jpg"
+                            alt={`${msg.senderName || 'Customer'} profile`}
+                            className="h-full w-full object-cover"
+                          />
                         )}
                       </div>
                       <div>

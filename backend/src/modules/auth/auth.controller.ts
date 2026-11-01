@@ -133,6 +133,37 @@ export async function updateProfileHandler(req: Request, res: Response, next: Ne
   }
 }
 
+export async function uploadAvatarHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.admin) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      });
+    }
+
+    const file = req.file;
+    if (!file) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'NO_FILE', message: 'Please select an image file to upload.' },
+      });
+    }
+
+    const avatarUrl = `/api/v1/attachments/avatar/${file.filename}`;
+    const profile = await authService.updateProfile(req.admin.adminId, { avatarUrl });
+
+    return res.json({
+      success: true,
+      message: 'Avatar uploaded successfully',
+      avatarUrl,
+      admin: profile,
+    });
+  } catch (err: any) {
+    next(err);
+  }
+}
+
 export async function logoutHandler(req: Request, res: Response) {
   res.clearCookie('supporthub_token');
   return res.json({

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
+import { api } from '../../lib/api';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import {
@@ -41,9 +42,14 @@ export function AdminLayout() {
   const [editName, setEditName] = useState('');
   const [editAvatarUrl, setEditAvatarUrl] = useState('');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [profileSuccessMsg, setProfileSuccessMsg] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const displayAvatar = admin?.avatarUrl || (admin?.email ? `https://unavatar.io/${encodeURIComponent(admin.email)}` : undefined);
+  const displayAvatar =
+    admin?.avatarUrl && !admin.avatarUrl.includes('unavatar.io')
+      ? admin.avatarUrl
+      : '/default-avatar.jpg';
 
   React.useEffect(() => {
     setAvatarFailed(false);
@@ -51,24 +57,52 @@ export function AdminLayout() {
 
   const handleOpenProfileModal = () => {
     setEditName(admin?.name || '');
-    setEditAvatarUrl(admin?.avatarUrl || '');
+    const cleanAvatar = admin?.avatarUrl?.includes('unavatar.io') ? '' : admin?.avatarUrl || '';
+    setEditAvatarUrl(cleanAvatar);
     setProfileSuccessMsg('');
     setProfileModalOpen(true);
+  };
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploadingAvatar(true);
+      const formData = new FormData();
+      formData.append('avatar', file);
+
+      const res = await api.post('/auth/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
+      if (res.data.success && res.data.avatarUrl) {
+        setEditAvatarUrl(res.data.avatarUrl);
+        await updateProfile({ avatarUrl: res.data.avatarUrl });
+        setProfileSuccessMsg('Photo uploaded and updated successfully!');
+      }
+    } catch (err: any) {
+      alert(err.response?.data?.error?.message || 'Failed to upload photo.');
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       setIsSavingProfile(true);
+      const cleanAvatar = editAvatarUrl.trim();
       await updateProfile({
         name: editName.trim(),
-        avatarUrl: editAvatarUrl.trim() || null,
+        avatarUrl: cleanAvatar && !cleanAvatar.includes('unavatar.io') ? cleanAvatar : null,
       });
       setProfileSuccessMsg('Profile updated successfully!');
       setTimeout(() => {
         setProfileModalOpen(false);
         setProfileSuccessMsg('');
-      }, 1200);
+      }, 1000);
     } catch (err: any) {
       alert(err.message || 'Failed to update profile');
     } finally {
@@ -179,18 +213,14 @@ export function AdminLayout() {
               title="Click to view & edit your profile/avatar"
               className="flex items-center gap-2.5 truncate text-left hover:opacity-85 transition-opacity flex-1 min-w-0"
             >
-              <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-slate-800 text-white flex items-center justify-center font-bold text-xs ring-1 ring-slate-200">
-                {displayAvatar && !avatarFailed ? (
-                  <img
-                    src={displayAvatar}
-                    alt={admin?.name || 'Admin'}
-                    className="w-full h-full object-cover"
-                    onError={() => setAvatarFailed(true)}
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  admin?.name?.charAt(0)?.toUpperCase() || 'A'
-                )}
+              <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-slate-100 flex items-center justify-center font-bold text-xs ring-1 ring-slate-200/80">
+                <img
+                  src={displayAvatar && !avatarFailed ? displayAvatar : '/default-avatar.jpg'}
+                  alt={admin?.name || 'Admin'}
+                  className="w-full h-full object-cover"
+                  onError={() => setAvatarFailed(true)}
+                  referrerPolicy="no-referrer"
+                />
               </div>
               <div className="truncate">
                 <p className="text-xs font-bold text-slate-800 truncate">{admin?.name || 'Administrator'}</p>
@@ -343,28 +373,51 @@ export function AdminLayout() {
 
             <form onSubmit={handleSaveProfile} className="space-y-4">
               {/* Avatar Preview */}
-              <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200/60">
-                <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-800 text-white flex items-center justify-center font-bold text-xl shrink-0 ring-2 ring-emerald-500/20 shadow-xs">
-                  {editAvatarUrl || displayAvatar ? (
-                    <img
-                      src={editAvatarUrl || displayAvatar}
-                      alt="Avatar Preview"
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    editName?.charAt(0)?.toUpperCase() || 'A'
-                  )}
+              <div className="flex items-center gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center shrink-0 ring-2 ring-emerald-500/20 shadow-xs">
+                  <img
+                    src={editAvatarUrl || displayAvatar || '/default-avatar.jpg'}
+                    alt="Avatar Preview"
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = '/default-avatar.jpg';
+                    }}
+                  />
                 </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900">{admin?.name}</h4>
-                  <p className="text-[11px] text-slate-500">{admin?.email}</p>
-                  <span className="inline-block mt-1 text-[10px] font-semibold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                    {admin?.role?.replace('_', ' ')}
-                  </span>
+                <div className="flex-1 min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 truncate">{admin?.name}</h4>
+                  <p className="text-[11px] text-slate-500 truncate">{admin?.email}</p>
+                  
+                  {/* Photo Actions */}
+                  <div className="mt-2.5 flex items-center gap-2">
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleAvatarFileChange}
+                      accept="image/png,image/jpeg,image/webp,image/jpg"
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploadingAvatar}
+                      className="text-xs font-semibold px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:border-emerald-500 hover:text-emerald-700 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-slate-500" />
+                      <span>{isUploadingAvatar ? 'Uploading...' : 'Upload Photo'}</span>
+                    </button>
+
+                    {editAvatarUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setEditAvatarUrl('')}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer"
+                      >
+                        Use Default
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -386,15 +439,15 @@ export function AdminLayout() {
                 />
                 <div className="mt-1.5 flex items-center justify-between">
                   <p className="text-[11px] text-slate-400">
-                    Leave blank to auto-sync with your Gravatar / Google account.
+                    Upload an image, paste a link, or leave blank to use the clean default avatar.
                   </p>
                   {editAvatarUrl && (
                     <button
                       type="button"
                       onClick={() => setEditAvatarUrl('')}
-                      className="text-[11px] text-emerald-600 hover:underline font-medium"
+                      className="text-[11px] text-emerald-600 hover:underline font-semibold cursor-pointer"
                     >
-                      Use Default
+                      Reset to Default
                     </button>
                   )}
                 </div>
