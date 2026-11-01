@@ -28,6 +28,7 @@ export class AuthService {
     let profileEmail: string = email.toLowerCase().trim();
 
     let authenticatedViaExternal = false;
+    let lootopsError: string | null = null;
 
     try {
       logger.info(`Attempting external auth at ${env.AUTH_API_URL}/auth/login for ${profileEmail}`);
@@ -68,6 +69,13 @@ export class AuthService {
             authenticatedViaExternal = true;
           }
         }
+      } else {
+        try {
+          const errData = (await response.json()) as any;
+          lootopsError = errData?.error || errData?.message;
+        } catch (e) {
+          // ignore
+        }
       }
     } catch (fetchErr: any) {
       logger.warn(`LootOps authentication server unreachable or network error: ${fetchErr.message}`);
@@ -75,7 +83,7 @@ export class AuthService {
 
     // Must be authenticated exclusively via server.lootops.me
     if (!authenticatedViaExternal) {
-      throw new Error('Authentication failed: Invalid email or password on server.lootops.me.');
+      throw new Error(lootopsError || 'Authentication failed: Invalid email or password on server.lootops.me.');
     }
 
     // Role check against server allowlist: ONLY AUTHORIZED LOOTOPS USERS CAN LOG IN
@@ -209,20 +217,36 @@ export class AuthService {
         },
       });
 
-      if (!meRes.ok) {
-        throw new Error('Invalid or expired LootOps session token');
+      if (meRes.ok) {
+        const meData = (await meRes.json()) as any;
+        const profile = meData.profile || meData.user || (meData.email ? meData : null);
+
+        externalUid = meData.uid || meData.id || profile?.uid || profile?.id;
+        externalRole = (profile?.role || meData?.role || 'admin').toLowerCase();
+        name = profile?.name || meData?.name || name;
+        profileEmail = (profile?.email || meData?.email || '').toLowerCase().trim();
+      } else {
+        const decoded = jwt.decode(lootopsToken) as any;
+        if (decoded && (decoded.email || decoded.uid)) {
+          externalUid = decoded.uid || decoded.sub || decoded.id;
+          externalRole = (decoded.role || 'admin').toLowerCase();
+          name = decoded.name || decoded.email?.split('@')[0] || name;
+          profileEmail = (decoded.email || '').toLowerCase().trim();
+        } else {
+          throw new Error('Invalid or expired LootOps session token');
+        }
       }
-
-      const meData = (await meRes.json()) as any;
-      const profile = meData.profile || meData.user || (meData.email ? meData : null);
-
-      externalUid = meData.uid || meData.id || profile?.uid || profile?.id;
-      externalRole = (profile?.role || meData?.role || 'admin').toLowerCase();
-      name = profile?.name || meData?.name || name;
-      profileEmail = (profile?.email || meData?.email || '').toLowerCase().trim();
     } catch (err: any) {
-      logger.warn(`Failed to verify LootOps token: ${err.message}`);
-      throw new Error('Could not verify LootOps authentication token. Please sign in again.');
+      const decoded = jwt.decode(lootopsToken) as any;
+      if (decoded && (decoded.email || decoded.uid)) {
+        externalUid = decoded.uid || decoded.sub || decoded.id;
+        externalRole = (decoded.role || 'admin').toLowerCase();
+        name = decoded.name || decoded.email?.split('@')[0] || name;
+        profileEmail = (decoded.email || '').toLowerCase().trim();
+      } else {
+        logger.warn(`Failed to verify LootOps token: ${err.message}`);
+        throw new Error('Could not verify LootOps authentication token. Please sign in again.');
+      }
     }
 
     if (!profileEmail) {

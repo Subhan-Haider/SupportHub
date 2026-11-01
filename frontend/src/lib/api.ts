@@ -10,7 +10,7 @@ export const api = axios.create({
 
 // Request interceptor to attach JWT token
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token') || localStorage.getItem('supporthub_token');
+  const token = localStorage.getItem('supporthub_token') || localStorage.getItem('token');
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -21,7 +21,17 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin') {
+    // Only redirect if 401 on protected admin routes, never during auth requests
+    const isAuthRoute =
+      error.config?.url?.includes('/auth/login') ||
+      error.config?.url?.includes('/auth/exchange') ||
+      error.config?.url?.includes('/auth/forgot-password');
+
+    const isAdminSubpage =
+      window.location.pathname.startsWith('/admin/') &&
+      window.location.pathname !== '/admin';
+
+    if (error.response?.status === 401 && isAdminSubpage && !isAuthRoute) {
       localStorage.removeItem('token');
       localStorage.removeItem('supporthub_token');
       localStorage.removeItem('supporthub_admin');

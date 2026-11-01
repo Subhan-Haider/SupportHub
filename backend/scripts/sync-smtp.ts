@@ -64,3 +64,4 @@ syncSmtp()
     console.error('Sync failed:', e);
     process.exit(1);
   });
+

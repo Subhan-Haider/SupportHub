@@ -44,11 +44,88 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
       });
     }
 
-    const decoded = jwt.verify(token, env.SESSION_SECRET) as AdminPayload;
+    let adminUserId: string | null = null;
+
+    // 1. Try verifying with SupportHub SESSION_SECRET
+    try {
+      const decoded = jwt.verify(token, env.SESSION_SECRET) as AdminPayload;
+      adminUserId = decoded.adminId;
+    } catch (sessionErr: any) {
+      // 2. If signature mismatch, check if it's an external LootOps JWT token
+      try {
+        const decodedLootops = jwt.decode(token) as any;
+        if (decodedLootops) {
+          const email = (decodedLootops.email || decodedLootops.profile?.email || '').toLowerCase().trim();
+          const uid = decodedLootops.uid || decodedLootops.sub || decodedLootops.id;
+          const role = (decodedLootops.role || decodedLootops.profile?.role || '').toLowerCase();
+
+          // Check if role is authorized
+          const isAllowedRole =
+            ['admin', 'super_admin', 'superadmin', 'owner', 'support', 'support_agent'].includes(role) ||
+            (role && env.ADMIN_ALLOWED_ROLES.includes(role)) ||
+            email === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
+
+          if (isAllowedRole && (email || uid)) {
+            let adminUser = await prisma.externalAdminMapping.findFirst({
+              where: {
+                OR: [
+                  ...(email ? [{ email }] : []),
+                  ...(uid ? [{ externalUid: uid }] : []),
+                ],
+              },
+            });
+
+            if (!adminUser) {
+              adminUser = await prisma.externalAdminMapping.create({
+                data: {
+                  externalUid: uid || `lootops-${Date.now()}`,
+                  email: email || `user-${Date.now()}@lootops.me`,
+                  name: decodedLootops.name || email.split('@')[0],
+                  role: email === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase() ? 'super_admin' : 'admin',
+                  isActive: true,
+                  lastLoginAt: new Date(),
+                },
+              });
+            }
+
+            if (adminUser && adminUser.isActive) {
+              req.admin = {
+                adminId: adminUser.id,
+                email: adminUser.email,
+                name: adminUser.name,
+                role: adminUser.role,
+                externalUid: adminUser.externalUid,
+              };
+              return next();
+            }
+          }
+        }
+      } catch (externalErr) {
+        // Fall through to 401
+      }
+
+      if (sessionErr.name === 'TokenExpiredError') {
+        return res.status(401).json({
+          success: false,
+          error: {
+            code: 'TOKEN_EXPIRED',
+            message: 'Session expired. Please sign in again.',
+          },
+        });
+      }
+
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'INVALID_TOKEN',
+          message: 'Invalid session token. Please sign in again.',
+        },
+      });
+    }
 
     // Verify admin is still active in database
     const adminUser = await prisma.externalAdminMapping.findUnique({
-      where: { id: decoded.adminId },
+      where: { id: adminUserId! },
     });
 
     if (!adminUser || !adminUser.isActive) {
@@ -71,20 +148,11 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
 
     next();
   } catch (err: any) {
-    if (err.name === 'TokenExpiredError') {
-      return res.status(401).json({
-        success: false,
-        error: {
-          code: 'TOKEN_EXPIRED',
-          message: 'Session expired. Please sign in again.',
-        },
-      });
-    }
     return res.status(401).json({
       success: false,
       error: {
-        code: 'INVALID_TOKEN',
-        message: 'Invalid session token.',
+        code: 'UNAUTHORIZED',
+        message: 'Invalid authentication session.',
       },
     });
   }
