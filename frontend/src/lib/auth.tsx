@@ -69,12 +69,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const meData = await meRes.json();
         const profile = meData.profile || meData;
 
-        // Check authorization
+        // Check authorization: ONLY AUTHORIZED LOOTOPS USERS CAN ACCESS
         const role = (profile?.role || '').toLowerCase();
-        const isAuthorized = AUTHORIZED_ROLES.includes(role) || profile?.email?.toLowerCase() === 'admin@lootops.me';
+        const isAuthorized = AUTHORIZED_ROLES.includes(role) || profile?.email?.toLowerCase() === 'setupg98@gmail.com';
 
         if (!isAuthorized) {
-          throw new Error('Access denied: Unauthorized role');
+          throw new Error('Access denied: Unauthorized role on server.lootops.me');
         }
 
         // Exchange/synchronize with SupportHub backend
@@ -148,20 +148,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.warn('Direct LootOps fetch error, trying backend gateway:', netErr);
     }
 
-    // 2. If LootOps authenticated successfully: ENFORCE AUTHORIZATION
+    // 2. If LootOps authenticated successfully: ENFORCE AUTHORIZATION (ONLY AUTHORIZE USER CAN LOGIN)
     if (lootopsToken && lootopsProfile) {
       const role = (lootopsProfile.role || '').toLowerCase();
       const isAllowedRole =
         AUTHORIZED_ROLES.includes(role) ||
-        email.toLowerCase() === 'admin@lootops.me';
+        email.toLowerCase() === 'setupg98@gmail.com';
 
       if (!isAllowedRole) {
-        // Clear saved token
+        // Clear saved token immediately
         localStorage.removeItem('token');
         localStorage.removeItem('supporthub_token');
         localStorage.removeItem('supporthub_admin');
         throw new Error(
-          `Access Denied: Your account (${email}) has role '${lootopsProfile.role || 'user'}' and is not authorized to access SupportHub. Only administrators can log in.`
+          `Access Denied: Your LootOps account (${email}) has role '${lootopsProfile.role || 'user'}' and is not authorized to access SupportHub. Only authorized team members can log in.`
         );
       }
 

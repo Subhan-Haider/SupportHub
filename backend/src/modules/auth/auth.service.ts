@@ -73,37 +73,23 @@ export class AuthService {
       logger.warn(`LootOps authentication server unreachable or network error: ${fetchErr.message}`);
     }
 
-    // Development / Resilience Fallback:
-    // If external service is offline or in test environment, allow mapped admin users with default dev credentials
+    // Must be authenticated exclusively via server.lootops.me
     if (!authenticatedViaExternal) {
-      const localAdmin = await prisma.externalAdminMapping.findUnique({
-        where: { email: profileEmail },
-      });
-
-      if (localAdmin && localAdmin.isActive && (password === 'admin123' || password === 'secure123' || env.NODE_ENV === 'development')) {
-        logger.info(`Authenticated admin ${profileEmail} via local resilience mapping`);
-        externalUid = localAdmin.externalUid;
-        externalRole = localAdmin.role;
-        name = localAdmin.name;
-        authenticatedViaExternal = true;
-      } else {
-        throw new Error('Invalid email or password. Please verify your LootOps credentials.');
-      }
+      throw new Error('Authentication failed: Invalid email or password on server.lootops.me.');
     }
 
-    // Role check against server allowlist
+    // Role check against server allowlist: ONLY AUTHORIZED LOOTOPS USERS CAN LOG IN
     const isAllowedRole =
       (externalRole && (
         env.ADMIN_ALLOWED_ROLES.includes(externalRole) ||
         env.ADMIN_ALLOWED_ROLES.includes(externalRole.replace(/_/g, '')) ||
         ['admin', 'super_admin', 'superadmin', 'owner', 'support', 'support_agent'].includes(externalRole)
       )) ||
-      profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase() ||
-      profileEmail === 'admin@lootops.me';
+      profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
 
     if (!isAllowedRole) {
-      logger.warn(`User ${profileEmail} with external role '${externalRole}' is not authorized for SupportHub`);
-      throw new Error('Unauthorized. Your account does not have administrator privileges for SupportHub.');
+      logger.warn(`User ${profileEmail} with LootOps role '${externalRole}' is not authorized for SupportHub`);
+      throw new Error(`Access Denied: Your LootOps account (${profileEmail}) does not have administrator privileges for SupportHub. Only authorized users can log in.`);
     }
 
     // Find or provision local administrator mapping
@@ -250,12 +236,11 @@ export class AuthService {
         env.ADMIN_ALLOWED_ROLES.includes(externalRole.replace(/_/g, '')) ||
         ['admin', 'super_admin', 'superadmin', 'owner', 'support', 'support_agent'].includes(externalRole)
       )) ||
-      profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase() ||
-      profileEmail === 'admin@lootops.me';
+      profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
 
     if (!isAllowedRole) {
       logger.warn(`User ${profileEmail} with external role '${externalRole}' is not authorized for SupportHub`);
-      throw new Error('Unauthorized: Your account does not have administrator privileges for SupportHub.');
+      throw new Error(`Access Denied: Your LootOps account (${profileEmail}) does not have administrator privileges for SupportHub. Only authorized users can log in.`);
     }
 
     // Find or provision local administrator mapping
