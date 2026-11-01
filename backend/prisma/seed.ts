@@ -129,7 +129,7 @@ async function main() {
       subject: 'We received your support request - {{ticket_id}}',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'ticket_subject', 'company_name', 'ticket_url', 'message']),
-      bodyHtml: `<p>Hello {{customer_name}},</p><p>We’ve received your support request and our team will reply by email.</p><p><strong>Ticket:</strong> {{ticket_id}}<br><strong>Subject:</strong> {{ticket_subject}}</p><p><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#fff;padding:11px 18px;border-radius:7px;text-decoration:none;font-weight:600;">Track your request</a></p><p>Thanks,<br>{{company_name}} Support</p>`,
+      bodyHtml: `<p style="margin:0 0 16px;">Hello {{customer_name}},</p><p style="margin:0 0 16px;">Thank you for reaching out. We’ve received your support request regarding <strong>{{ticket_subject}}</strong>.</p><p style="margin:0 0 16px;">Your ticket reference is: <strong style="color:#059669;font-family:ui-monospace,monospace;">{{ticket_id}}</strong></p><p style="margin:0 0 20px;">Our team will reply to this email shortly. You can also view status anytime:</p><p style="margin:20px 0;"><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;">View Ticket Status</a></p><p style="margin:24px 0 0;color:#64748b;font-size:14px;">Best regards,<br>{{company_name}} Support</p>`,
       bodyText: `Hello {{customer_name}},\n\nWe’ve received your support request and our team will reply by email.\n\nTicket: {{ticket_id}}\nSubject: {{ticket_subject}}\n\nTrack your request: {{ticket_url}}\n\nThanks,\n{{company_name}} Support`,
     },
     {
@@ -138,7 +138,7 @@ async function main() {
       subject: 'New Support Request - {{ticket_id}}',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'customer_email', 'ticket_id', 'ticket_subject', 'ticket_priority', 'project_name', 'message', 'ticket_url']),
-      bodyHtml: `<p>A new support request was submitted.</p><p><strong>{{ticket_subject}}</strong><br>Ticket {{ticket_id}} · {{ticket_priority}} priority</p><p>From {{customer_name}} (<a href="mailto:{{customer_email}}">{{customer_email}}</a>)</p><p>{{message}}</p><p><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#fff;padding:11px 18px;border-radius:7px;text-decoration:none;font-weight:600;">Open ticket</a></p>`,
+      bodyHtml: `<p style="margin:0 0 16px;"><strong>New Support Request</strong> &bull; {{ticket_id}}</p><p style="margin:0 0 8px;"><strong>From:</strong> {{customer_name}} (<a href="mailto:{{customer_email}}">{{customer_email}}</a>)</p><p style="margin:0 0 8px;"><strong>Subject:</strong> {{ticket_subject}}</p><p style="margin:0 0 16px;"><strong>Priority:</strong> {{ticket_priority}}</p><div style="margin:16px 0;padding:14px 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;line-height:1.6;white-space:pre-wrap;">{{message}}</div><p style="margin:20px 0 0;"><a href="{{ticket_url}}" style="display:inline-block;background:#0f172a;color:#ffffff;padding:9px 18px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;">Open in Admin</a></p>`,
       bodyText: `New support request: {{ticket_id}}\n\n{{ticket_subject}} · {{ticket_priority}} priority\nFrom: {{customer_name}} <{{customer_email}}>\n\n{{message}}\n\nOpen ticket: {{ticket_url}}`,
     },
     {
@@ -147,7 +147,7 @@ async function main() {
       subject: 'Update on your support request - {{ticket_id}}',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'agent_name', 'message', 'ticket_url', 'company_name']),
-      bodyHtml: `<p>Hello {{customer_name}},</p><p>{{agent_name}} replied to ticket <strong>{{ticket_id}}</strong>:</p><p style="padding:14px;background:#f8fafc;border-left:3px solid #059669;">{{message}}</p><p><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#fff;padding:11px 18px;border-radius:7px;text-decoration:none;font-weight:600;">View conversation</a></p><p>Thanks,<br>{{agent_name}} · {{company_name}} Support</p>`,
+      bodyHtml: `<p style="margin:0 0 16px;">Hello {{customer_name}},</p><div style="margin:0 0 20px;font-size:15px;line-height:1.6;white-space:pre-wrap;">{{message}}</div><p style="margin:20px 0 0;"><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#ffffff;padding:9px 18px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;">View Discussion</a></p><p style="margin:24px 0 0;font-size:14px;color:#64748b;">&mdash; {{agent_name}} ({{company_name}})</p>`,
       bodyText: `Hello {{customer_name}},\n\n{{agent_name}} replied to ticket {{ticket_id}}:\n\n{{message}}\n\nView conversation: {{ticket_url}}\n\nThanks,\n{{agent_name}} · {{company_name}} Support`,
     },
     {
@@ -156,7 +156,7 @@ async function main() {
       subject: 'Customer replied to {{ticket_id}} - {{ticket_subject}}',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'ticket_subject', 'message', 'ticket_url']),
-      bodyHtml: `<p>{{customer_name}} replied to ticket <strong>{{ticket_id}}</strong>.</p><p style="padding:14px;background:#f8fafc;border-left:3px solid #059669;">{{message}}</p><p><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#fff;padding:11px 18px;border-radius:7px;text-decoration:none;font-weight:600;">Open ticket</a></p>`,
+      bodyHtml: `<p style="margin:0 0 16px;">Customer reply on ticket <strong>{{ticket_id}}</strong></p><p style="margin:0 0 12px;"><strong>{{customer_name}}</strong> wrote:</p><div style="margin:12px 0 20px;padding:14px 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;line-height:1.6;white-space:pre-wrap;">{{message}}</div><p style="margin:20px 0 0;"><a href="{{ticket_url}}" style="display:inline-block;background:#0f172a;color:#ffffff;padding:9px 18px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;">View Ticket</a></p>`,
       bodyText: `{{customer_name}} replied to ticket {{ticket_id}}:\n\n{{message}}\n\nOpen ticket: {{ticket_url}}`,
     },
     {
@@ -165,7 +165,7 @@ async function main() {
       subject: 'Ticket {{ticket_id}} assigned to you',
       theme: 'minimal_light',
       variables: JSON.stringify(['agent_name', 'ticket_id', 'ticket_subject', 'ticket_priority', 'ticket_url']),
-      bodyHtml: `<p>Hello {{agent_name}},</p><p>Ticket <strong>{{ticket_id}}</strong> was assigned to you.</p><p>{{ticket_subject}}<br>{{ticket_priority}} priority</p><p><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#fff;padding:11px 18px;border-radius:7px;text-decoration:none;font-weight:600;">Open ticket</a></p>`,
+      bodyHtml: `<p style="margin:0 0 16px;">Hello {{agent_name}},</p><p style="margin:0 0 12px;">Ticket <strong>{{ticket_id}}</strong> has been assigned to you.</p><p style="margin:0 0 8px;"><strong>Subject:</strong> {{ticket_subject}}</p><p style="margin:0 0 20px;"><strong>Priority:</strong> {{ticket_priority}}</p><p style="margin:20px 0 0;"><a href="{{ticket_url}}" style="display:inline-block;background:#0f172a;color:#ffffff;padding:9px 18px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;">Open Ticket</a></p>`,
       bodyText: `Hello {{agent_name}},\n\nTicket {{ticket_id}} was assigned to you.\n{{ticket_subject}} · {{ticket_priority}} priority\n\nOpen ticket: {{ticket_url}}`,
     },
     {
@@ -174,7 +174,7 @@ async function main() {
       subject: 'Your ticket {{ticket_id}} has been marked as resolved',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'ticket_subject', 'company_name', 'ticket_url']),
-      bodyHtml: `<p>Hello {{customer_name}},</p><p>Ticket <strong>{{ticket_id}}</strong> ({{ticket_subject}}) has been resolved.</p><p>If you still need help, reply to this email and we’ll reopen your request.</p><p><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#fff;padding:11px 18px;border-radius:7px;text-decoration:none;font-weight:600;">View ticket</a></p><p>Thanks,<br>{{company_name}} Support</p>`,
+      bodyHtml: `<p style="margin:0 0 16px;">Hello {{customer_name}},</p><p style="margin:0 0 16px;">Your ticket <strong>{{ticket_id}}</strong> (<em>{{ticket_subject}}</em>) has been marked as <strong>Resolved</strong>.</p><p style="margin:0 0 20px;">If you still need help or have any questions, simply reply to this email to automatically reopen your ticket.</p><p style="margin:20px 0 0;"><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#ffffff;padding:9px 18px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;">View Ticket</a></p><p style="margin:28px 0 0;font-size:14px;color:#64748b;">Best regards,<br>{{company_name}} Support</p>`,
       bodyText: `Hello {{customer_name}},\n\nTicket {{ticket_id}} ({{ticket_subject}}) has been resolved. Reply to this email if you still need help.\n\nView ticket: {{ticket_url}}\n\n{{company_name}} Support`,
     },
     {
@@ -183,7 +183,7 @@ async function main() {
       subject: 'Ticket {{ticket_id}} has been closed',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'company_name']),
-      bodyHtml: `<p>Hello {{customer_name}},</p><p>Ticket <strong>{{ticket_id}}</strong> is now closed. Thank you for contacting {{company_name}}.</p>`,
+      bodyHtml: `<p style="margin:0 0 16px;">Hello {{customer_name}},</p><p style="margin:0 0 16px;">Your ticket <strong>{{ticket_id}}</strong> is now closed. Thank you for contacting {{company_name}}.</p>`,
       bodyText: `Hello {{customer_name}},\nYour ticket {{ticket_id}} has now been permanently closed. Thank you for contacting {{company_name}}.`,
     },
     {
@@ -192,7 +192,7 @@ async function main() {
       subject: 'Ticket {{ticket_id}} has been reopened',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'ticket_subject', 'ticket_url']),
-      bodyHtml: `<p>Hello {{customer_name}},</p><p>Ticket <strong>{{ticket_id}}</strong> has been reopened and our team has been notified.</p><p><a href="{{ticket_url}}" style="color:#059669;font-weight:600;">View ticket</a></p>`,
+      bodyHtml: `<p style="margin:0 0 16px;">Hello {{customer_name}},</p><p style="margin:0 0 16px;">Your ticket <strong>{{ticket_id}}</strong> has been reopened and our team has been notified.</p><p style="margin:20px 0 0;"><a href="{{ticket_url}}" style="display:inline-block;background:#059669;color:#ffffff;padding:9px 18px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;">View Ticket</a></p>`,
       bodyText: `Hello {{customer_name}},\nTicket {{ticket_id}} has been reopened.\nView ticket: {{ticket_url}}`,
     },
     {
@@ -201,7 +201,7 @@ async function main() {
       subject: 'Reset your password for {{company_name}}',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'company_name', 'ticket_url']),
-      bodyHtml: `<p>Hello,</p><p>Use your authorized LootOps account to reset your administrator password.</p>`,
+      bodyHtml: `<p style="margin:0 0 16px;">Hello,</p><p style="margin:0 0 16px;">Use your authorized LootOps account to reset your administrator password.</p>`,
       bodyText: `Hello,\nPlease use your LootOps identity service to manage or reset your administrator password.`,
     },
     {
@@ -210,7 +210,7 @@ async function main() {
       subject: 'Your SupportHub Verification Code: {{code}}',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'code', 'ticket_url']),
-      bodyHtml: `<p>Hello {{customer_name}},</p><p>Enter this code to view ticket <strong>{{ticket_id}}</strong>:</p><p style="padding:14px 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;text-align:center;font-size:26px;letter-spacing:5px;font-weight:700;color:#047857;">{{code}}</p><p>This code expires in 30 minutes. If you didn’t request it, you can ignore this email.</p>`,
+      bodyHtml: `<p style="margin:0 0 16px;font-size:15px;color:#1e293b;">Hello <strong>{{customer_name}}</strong>,</p><p style="margin:0 0 16px;font-size:15px;color:#334155;">Here is your verification code to access ticket <strong>{{ticket_id}}</strong>:</p><div style="margin:20px 0;padding:14px 24px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:28px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;letter-spacing:6px;font-weight:700;text-align:center;color:#047857;max-width:240px;">{{code}}</div><p style="margin:20px 0 0;font-size:13px;color:#64748b;line-height:1.5;">This code will expire in 30 minutes. If you did not request this code, you can safely ignore this email.</p>`,
       bodyText: `Hello {{customer_name}},\n\nYour verification code for ticket {{ticket_id}} is {{code}}.\n\nThis code expires in 30 minutes. If you didn’t request it, you can ignore this email.`,
     },
     {
@@ -219,7 +219,7 @@ async function main() {
       subject: 'Notification from SupportHub: {{ticket_subject}}',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'message', 'company_name']),
-      bodyHtml: `<p>Hello {{customer_name}},</p><p>{{message}}</p><p>— {{company_name}} Support</p>`,
+      bodyHtml: `<p style="margin:0 0 16px;">Hello {{customer_name}},</p><div style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#1e293b;">{{message}}</div><p style="margin:24px 0 0;font-size:14px;color:#64748b;">&mdash; {{company_name}} Support</p>`,
       bodyText: `Hello {{customer_name}},\n\n{{message}}\n\n{{company_name}}`,
     },
   ];

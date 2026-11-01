@@ -1,21 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
-import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/card';
 import { TicketStatusBadge } from '../../components/shared/TicketStatusBadge';
-import { PriorityBadge } from '../../components/shared/PriorityBadge';
-import { formatDate, formatRelativeTime } from '../../lib/utils';
+import { formatRelativeTime } from '../../lib/utils';
 import {
   Ticket,
   Clock,
   CheckCircle2,
-  AlertCircle,
-  TrendingUp,
   Inbox,
-  UserX,
-  Calendar,
   ArrowRight,
-  Filter,
+  BarChart3,
 } from 'lucide-react';
 
 export function DashboardOverviewPage() {
@@ -26,6 +20,24 @@ export function DashboardOverviewPage() {
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const volumeTimeline = charts?.volumeTimeline || [];
+  const maxDailyVolume = Math.max(
+    1,
+    ...volumeTimeline.map((item: any) => Math.max(item.created || 0, item.resolved || 0)),
+  );
+  const chartMax = Math.max(4, Math.ceil(maxDailyVolume / 4) * 4);
+  const chartLeft = 44;
+  const chartRight = 786;
+  const chartTop = 18;
+  const chartBottom = 198;
+  const chartX = (index: number) =>
+    volumeTimeline.length < 2
+      ? chartLeft
+      : chartLeft + (index / (volumeTimeline.length - 1)) * (chartRight - chartLeft);
+  const chartY = (value: number) => chartBottom - (value / chartMax) * (chartBottom - chartTop);
+  const createdPoints = volumeTimeline.map((item: any, index: number) => `${chartX(index)},${chartY(item.created || 0)}`).join(' ');
+  const resolvedPoints = volumeTimeline.map((item: any, index: number) => `${chartX(index)},${chartY(item.resolved || 0)}`).join(' ');
+  const hasVolume = volumeTimeline.some((item: any) => item.created > 0 || item.resolved > 0);
 
   useEffect(() => {
     async function fetchAnalytics() {
@@ -82,7 +94,7 @@ export function DashboardOverviewPage() {
       </div>
 
       {/* Main KPI Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Total Tickets */}
         <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
           <div className="flex items-center justify-between">
@@ -168,10 +180,10 @@ export function DashboardOverviewPage() {
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Daily Ticket Volume</h3>
-              <p className="text-xs text-slate-400">Created vs Resolved daily trend</p>
+              <h3 className="text-base font-bold text-slate-900">Ticket activity</h3>
+              <p className="text-xs text-slate-500">Daily tickets created and resolved</p>
             </div>
-            <div className="flex items-center gap-3 text-xs">
+            <div className="flex items-center gap-4 text-xs">
               <span className="flex items-center gap-1.5 text-slate-600">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> Created
               </span>
@@ -181,31 +193,59 @@ export function DashboardOverviewPage() {
             </div>
           </div>
 
-          <div className="h-52 flex items-end gap-1.5 pt-4 overflow-x-auto">
-            {charts?.volumeTimeline?.map((item: any, idx: number) => {
-              const heightCreated = Math.min(100, (item.created || 0) * 20 + 6);
-              const heightResolved = Math.min(100, (item.resolved || 0) * 20 + 6);
-              return (
-                <div key={idx} className="flex-1 flex flex-col items-center gap-1 min-w-[20px] group">
-                  <div className="w-full flex items-end justify-center gap-0.5 h-40">
-                    <div
-                      style={{ height: `${heightCreated}%` }}
-                      className="w-2.5 bg-emerald-500 rounded-t-sm group-hover:bg-emerald-600 transition-all"
-                      title={`${item.date}: ${item.created} created`}
-                    />
-                    <div
-                      style={{ height: `${heightResolved}%` }}
-                      className="w-2.5 bg-slate-200 rounded-t-sm group-hover:bg-slate-300 transition-all"
-                      title={`${item.date}: ${item.resolved} resolved`}
-                    />
-                  </div>
-                  <span className="text-[10px] text-slate-400 truncate rotate-45 sm:rotate-0 origin-left">
-                    {item.date.slice(5)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          {isLoading ? (
+            <div className="h-64 flex items-center justify-center text-sm text-slate-400">Loading ticket trends...</div>
+          ) : hasVolume ? (
+            <div className="overflow-x-auto">
+              <svg viewBox="0 0 800 250" role="img" aria-label="Daily tickets created and resolved chart" className="h-64 w-full min-w-[560px]">
+                <defs>
+                  <linearGradient id="createdArea" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.01" />
+                  </linearGradient>
+                </defs>
+                {[0, 1, 2, 3, 4].map((step) => {
+                  const value = chartMax - (chartMax / 4) * step;
+                  const y = chartY(value);
+                  return (
+                    <g key={step}>
+                      <line x1={chartLeft} x2={chartRight} y1={y} y2={y} stroke="#e9eef3" strokeDasharray={step === 4 ? undefined : '3 5'} />
+                      <text x="32" y={y + 4} textAnchor="end" fill="#94a3b8" fontSize="10">{Math.round(value)}</text>
+                    </g>
+                  );
+                })}
+                <polygon points={`${chartLeft},${chartBottom} ${createdPoints} ${chartRight},${chartBottom}`} fill="url(#createdArea)" />
+                <polyline points={createdPoints} fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                <polyline points={resolvedPoints} fill="none" stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                {volumeTimeline.map((item: any, index: number) => (
+                  <g key={item.date || index}>
+                    <circle cx={chartX(index)} cy={chartY(item.created || 0)} r="3.5" fill="#059669" stroke="#fff" strokeWidth="1.5">
+                      <title>{`${item.date}: ${item.created || 0} created`}</title>
+                    </circle>
+                    <circle cx={chartX(index)} cy={chartY(item.resolved || 0)} r="3.5" fill="#94a3b8" stroke="#fff" strokeWidth="1.5">
+                      <title>{`${item.date}: ${item.resolved || 0} resolved`}</title>
+                    </circle>
+                  </g>
+                ))}
+                {volumeTimeline.map((item: any, index: number) => {
+                  const showLabel = index === 0 || index === volumeTimeline.length - 1 || index % Math.max(1, Math.ceil(volumeTimeline.length / 5)) === 0;
+                  return showLabel ? (
+                    <text key={`date-${item.date || index}`} x={chartX(index)} y="226" textAnchor="middle" fill="#94a3b8" fontSize="10">
+                      {item.date?.slice(5)}
+                    </text>
+                  ) : null;
+                })}
+              </svg>
+            </div>
+          ) : (
+            <div className="h-52 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-center">
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-400 shadow-sm">
+                <BarChart3 className="h-5 w-5" />
+              </div>
+              <p className="text-sm font-semibold text-slate-700">No ticket activity yet</p>
+              <p className="mt-1 text-xs text-slate-500">New tickets will appear here for this date range.</p>
+            </div>
+          )}
         </div>
 
         {/* Tickets by Priority & Project */}
@@ -299,6 +339,12 @@ export function DashboardOverviewPage() {
                 </div>
               </div>
             ))}
+            {!isLoading && !recentTickets?.length && (
+              <div className="py-10 text-center">
+                <p className="text-sm font-semibold text-slate-700">No recent tickets</p>
+                <p className="mt-1 text-xs text-slate-500">New customer requests will show up here.</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -322,12 +368,19 @@ export function DashboardOverviewPage() {
                 <div className="flex-1 truncate">
                   <p className="text-xs font-semibold text-slate-800">
                     <span className="text-emerald-700 font-bold">{act.admin?.name || 'System'}</span>{' '}
-                    performed <span className="font-mono text-slate-600">{act.action}</span>
+                    <span className="text-slate-500">·</span>{' '}
+                    <span className="capitalize text-slate-600">{String(act.action).replace(/[._]/g, ' ')}</span>
                   </p>
                   <p className="text-[11px] text-slate-400">{formatRelativeTime(act.createdAt)}</p>
                 </div>
               </div>
             ))}
+            {!isLoading && !recentActivity?.length && (
+              <div className="py-10 text-center">
+                <p className="text-sm font-semibold text-slate-700">No recent activity</p>
+                <p className="mt-1 text-xs text-slate-500">Updates to tickets and customers will appear here.</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
