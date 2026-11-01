@@ -31,3 +31,4 @@ if (fs.existsSync(distAppPath)) {
     process.exit(1);
   }
 }
+

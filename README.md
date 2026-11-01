@@ -61,7 +61,6 @@ Nginx routes incoming traffic by prefix so frontend and backend routes never con
 | `/admin/settings` | Frontend SPA | Brand identity, system settings |
 | `/assets/*` | Nginx Static | Direct static file cache (`Cache-Control: public, max-age=31536000, immutable`) |
 | `/api/v1/*` | Backend :4000 | Production REST API (Tickets, Auth, Projects, Messages, Attachments) |
-| `/api/docs` | Backend :4000 | Interactive OpenAPI 3.0 Swagger UI documentation |
 | `/api/health` | Backend :4000 | Docker & uptime monitoring health check |
 
 ---
@@ -259,10 +258,6 @@ docker compose logs -f db
 
 ---
 
-## 7. Interactive API Documentation
-
-SupportHub provides complete interactive OpenAPI documentation:
-- **Interactive Swagger UI**: `https://support.subhanh.com/api/docs`
-- **Machine-Readable OpenAPI Spec**: `https://support.subhanh.com/api/v1/docs`
+## 7. API Integrations
 
 External websites, mobile applications, and backend systems can integrate with SupportHub by submitting tickets to `POST https://support.subhanh.com/api/v1/tickets` using their project's publishable API key (`X-Project-Key`).
