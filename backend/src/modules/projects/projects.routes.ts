@@ -22,3 +22,4 @@ router.post('/admin/:id/rotate-keys', authenticateAdmin, requireRole(['super_adm
 router.delete('/admin/:id', authenticateAdmin, requireRole(['super_admin', 'admin']), deleteProjectAdminHandler);
 
 export default router;
+

@@ -28,3 +28,4 @@ export function TicketStatusBadge({ status, className }: TicketStatusBadgeProps)
       return <Badge variant="default" className={className}>{status}</Badge>;
   }
 }
+

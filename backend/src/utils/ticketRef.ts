@@ -55,3 +55,4 @@ export async function generateTicketReference(): Promise<string> {
 
   return candidateRef;
 }
+

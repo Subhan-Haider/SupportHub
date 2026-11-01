@@ -32,7 +32,6 @@ model Project {
   tickets            Ticket[]
   cannedResponses    CannedResponse[]
   automationRules    AutomationRule[]
-  knowledgeArticles  KnowledgeArticle[]
 
   @@index([slug])
   @@index([publicKey])
@@ -334,43 +333,6 @@ model AutomationRule {
   project        Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
-model KnowledgeCategory {
-  id          String             @id @default(uuid())
-  projectId   String?
-  name        String
-  slug        String             @unique
-  description String?
-  icon        String?
-  sortOrder   Int                @default(0)
-  createdAt   DateTime           @default(now())
-
-  articles    KnowledgeArticle[]
-
-  @@index([slug])
-}
-
-model KnowledgeArticle {
-  id              String            @id @default(uuid())
-  categoryId      String
-  projectId       String?
-  title           String
-  slug            String            @unique
-  content         String
-  isPublished     Boolean           @default(true)
-  keywords        String?
-  views           Int               @default(0)
-  helpfulCount    Int               @default(0)
-  notHelpfulCount Int               @default(0)
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-
-  category        KnowledgeCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  project         Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
-
-  @@index([slug])
-  @@index([categoryId])
-}
-
 model ActivityLog {
   id         String                @id @default(uuid())
   adminId    String?
@@ -416,3 +378,4 @@ model SystemSetting {
   description String?
   updatedAt   DateTime @updatedAt
 }
+

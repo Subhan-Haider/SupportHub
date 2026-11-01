@@ -20,3 +20,4 @@ export function PriorityBadge({ priority, className }: PriorityBadgeProps) {
       return <Badge variant="default" className={className}>{priority}</Badge>;
   }
 }
+

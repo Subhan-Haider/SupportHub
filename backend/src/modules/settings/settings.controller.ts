@@ -55,3 +55,4 @@ export async function updateSettingsHandler(req: Request, res: Response, next: N
     next(err);
   }
 }
+

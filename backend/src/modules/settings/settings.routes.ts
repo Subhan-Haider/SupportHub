@@ -8,3 +8,4 @@ router.get('/', authenticateAdmin, getSettingsHandler);
 router.put('/', authenticateAdmin, requireRole(['super_admin']), updateSettingsHandler);
 
 export default router;
+

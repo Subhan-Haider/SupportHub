@@ -27,3 +27,4 @@ export async function logActivity(opts: AuditLogOptions) {
     console.error('Failed to write activity log:', err);
   }
 }
+

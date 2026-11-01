@@ -8,7 +8,6 @@ import { SuccessPage } from './pages/public/SuccessPage';
 import { TicketTrackingPage } from './pages/public/TicketTrackingPage';
 import { PrivacyPage } from './pages/public/PrivacyPage';
 import { TermsPage } from './pages/public/TermsPage';
-import { KnowledgeBasePublic } from './pages/public/KnowledgeBasePublic';
 
 // Admin layout & pages
 import { AdminLayout } from './components/layout/AdminLayout';
@@ -23,7 +22,6 @@ import { ProjectsPage } from './pages/admin/ProjectsPage';
 import { EmailTemplatesPage } from './pages/admin/EmailTemplatesPage';
 import { EmailProvidersPage } from './pages/admin/EmailProvidersPage';
 import { AutomationPage } from './pages/admin/AutomationPage';
-import { KnowledgeBaseAdminPage } from './pages/admin/KnowledgeBaseAdminPage';
 import { TeamPage } from './pages/admin/TeamPage';
 import { AnalyticsPage } from './pages/admin/AnalyticsPage';
 import { ActivityLogsPage } from './pages/admin/ActivityLogsPage';
@@ -42,7 +40,6 @@ export function App() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/ticket/:reference" element={<TicketTrackingPage />} />
           <Route path="/ticket/lookup" element={<TicketTrackingPage />} />
-          <Route path="/knowledge" element={<KnowledgeBasePublic />} />
 
           {/* Admin Login Route */}
           <Route path="/admin" element={<AdminLoginPage />} />
@@ -59,7 +56,6 @@ export function App() {
             <Route path="email-templates" element={<EmailTemplatesPage />} />
             <Route path="email-providers" element={<EmailProvidersPage />} />
             <Route path="automation" element={<AutomationPage />} />
-            <Route path="knowledge-base" element={<KnowledgeBaseAdminPage />} />
             <Route path="team" element={<TeamPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="activity" element={<ActivityLogsPage />} />

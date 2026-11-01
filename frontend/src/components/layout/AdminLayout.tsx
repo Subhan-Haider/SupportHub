@@ -48,7 +48,6 @@ export function AdminLayout() {
     { label: 'Email Templates', path: '/admin/email-templates', icon: Mail },
     { label: 'Email Providers', path: '/admin/email-providers', icon: Server },
     { label: 'Automation', path: '/admin/automation', icon: Zap },
-    { label: 'Knowledge Base', path: '/admin/knowledge-base', icon: BookOpen },
     { label: 'Team Members', path: '/admin/team', icon: UserCheck },
     { label: 'Analytics', path: '/admin/analytics', icon: BarChart3 },
     { label: 'Activity Logs', path: '/admin/activity', icon: History },
@@ -262,3 +261,4 @@ export function AdminLayout() {
     </div>
   );
 }
+

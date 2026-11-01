@@ -83,3 +83,4 @@ export async function logoutHandler(req: Request, res: Response) {
     message: 'Logged out successfully',
   });
 }
+

@@ -241,3 +241,4 @@ fun submitSupportTicket(name: String, email: String, subject: String, message: S
     </div>
   );
 }
+

@@ -15,3 +15,4 @@ router.patch('/:id', authenticateAdmin, requireRole(['super_admin']), updateTeam
 router.delete('/:id', authenticateAdmin, requireRole(['super_admin']), deleteTeamMemberHandler);
 
 export default router;
+

@@ -49,3 +49,4 @@ router.get('/', authenticateAdmin, async (req: Request, res: Response, next: Nex
 });
 
 export default router;
+

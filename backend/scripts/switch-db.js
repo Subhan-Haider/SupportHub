@@ -26,3 +26,4 @@ try {
   console.error('Error generating Prisma client:', err.message);
   process.exit(1);
 }
+

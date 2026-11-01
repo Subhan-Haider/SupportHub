@@ -45,3 +45,4 @@ router.post('/admin/bulk', authenticateAdmin, bulkActionAdminHandler);
 router.delete('/admin/:id', authenticateAdmin, deleteTicketAdminHandler);
 
 export default router;
+

@@ -190,13 +190,6 @@ export function ContactPage() {
               <span>Track Ticket</span>
             </Link>
             <Link
-              to="/knowledge"
-              className="text-xs font-semibold text-slate-600 hover:text-emerald-600 transition-colors px-3 py-1.5 rounded-md hover:bg-slate-100 flex items-center gap-1.5"
-            >
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span>Knowledge Base</span>
-            </Link>
-            <Link
               to="/admin"
               className="text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors ml-2 pl-3 border-l border-slate-200"
             >

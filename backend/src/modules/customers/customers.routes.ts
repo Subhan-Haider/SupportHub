@@ -15,3 +15,4 @@ router.get('/:id', authenticateAdmin, getCustomerByIdHandler);
 router.patch('/:id', authenticateAdmin, updateCustomerHandler);
 
 export default router;
+

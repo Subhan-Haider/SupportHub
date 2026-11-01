@@ -89,3 +89,4 @@ export function ActivityLogsPage() {
     </div>
   );
 }
+

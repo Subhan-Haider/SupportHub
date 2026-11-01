@@ -64,3 +64,4 @@ export function maskSecret(secret?: string | null): string {
   if (secret.length <= 4) return '••••••••';
   return `${secret.substring(0, 2)}••••••••${secret.substring(secret.length - 2)}`;
 }
+

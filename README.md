@@ -43,7 +43,6 @@ flowchart TD
 - `/` — Centered, professional "Get in Touch" contact form with optional file attachments (drag & drop), honeypot spam protection, and rate limiting.
 - `/success` — Confirmation screen with unique ticket reference (e.g. `TKT-20261031-0001`).
 - `/ticket/:reference` — Secure customer ticket tracking and conversation portal (requires 6-digit email OTP verification; internal staff notes are strictly hidden).
-- `/knowledge` — Public knowledge base and guides with helpful voting.
 - `/privacy` — Privacy policy.
 - `/terms` — Terms of service.
 
@@ -58,7 +57,6 @@ flowchart TD
 - `/admin/email-templates` — Email template manager with 11 event templates and 4 visual themes (Minimal Light, Modern Business, Premium Dark, Corporate Blue).
 - `/admin/email-providers` — Add/edit SMTP, Gmail, Resend, SendGrid, and SES adapters with live test connection and delivery logs.
 - `/admin/automation` — Automated routing, auto-tagging, priority escalation, and reminder rules.
-- `/admin/knowledge-base` — Knowledge base article authoring.
 - `/admin/team` — Staff member role and external LootOps UID mapping.
 - `/admin/analytics` — Deep calculated analytics, agent performance breakdown, and reports.
 - `/admin/activity` — Immutable administrator audit logs.
@@ -215,3 +213,4 @@ docker cp supporthub_postgres:/tmp/supporthub_backup.dump ./backups/supporthub_$
 docker cp ./backups/supporthub_backup.dump supporthub_postgres:/tmp/restore.dump
 docker exec -t supporthub_postgres pg_restore -U postgres -d supporthub -v /tmp/restore.dump
 ```
+

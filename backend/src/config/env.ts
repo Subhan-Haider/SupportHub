@@ -39,3 +39,4 @@ export const env = {
   MAX_FILES_COUNT: parseInt(process.env.MAX_FILES_COUNT || '5', 10),
   UPLOAD_DIR: process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads'),
 };
+

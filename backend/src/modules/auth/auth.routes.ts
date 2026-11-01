@@ -11,3 +11,4 @@ router.post('/logout', logoutHandler);
 router.get('/me', authenticateAdmin, getMeHandler);
 
 export default router;
+

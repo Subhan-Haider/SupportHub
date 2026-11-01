@@ -7,3 +7,4 @@ const router = Router();
 router.get('/overview', authenticateAdmin, getAnalyticsOverviewHandler);
 
 export default router;
+

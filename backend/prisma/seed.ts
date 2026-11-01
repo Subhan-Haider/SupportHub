@@ -406,85 +406,7 @@ async function main() {
   }
   console.log('✅ Automation rules seeded');
 
-  // 8. Knowledge Base
-  const catGettingStarted = await prisma.knowledgeCategory.upsert({
-    where: { slug: 'getting-started' },
-    update: {},
-    create: {
-      name: 'Getting Started',
-      slug: 'getting-started',
-      description: 'Basics of submitting and managing support requests',
-      icon: 'HelpCircle',
-      sortOrder: 1,
-      projectId: primaryProject.id,
-    },
-  });
-
-  const catIntegration = await prisma.knowledgeCategory.upsert({
-    where: { slug: 'integration-api' },
-    update: {},
-    create: {
-      name: 'API & External Integrations',
-      slug: 'integration-api',
-      description: 'Submitting tickets from external websites and mobile apps',
-      icon: 'Code',
-      sortOrder: 2,
-      projectId: primaryProject.id,
-    },
-  });
-
-  await prisma.knowledgeArticle.upsert({
-    where: { slug: 'how-to-submit-a-ticket' },
-    update: {},
-    create: {
-      title: 'How to Submit and Track a Support Ticket',
-      slug: 'how-to-submit-a-ticket',
-      categoryId: catGettingStarted.id,
-      projectId: primaryProject.id,
-      content: `### Welcome to SupportHub
-To submit a support inquiry, simply navigate to the homepage at [support.subhanh.com](https://support.subhanh.com) and fill in:
-1. **Full Name**
-2. **Email Address**
-3. **Subject**
-4. **Description**
-5. Optional screenshots or log files (PNG, JPG, PDF, TXT, DOCX, ZIP)
-
-After submission, you will receive a unique ticket reference formatted like \`TKT-YYYYMMDD-XXXX\`. Keep this reference for future follow-ups. You will also receive an email confirmation.`,
-      isPublished: true,
-      keywords: 'submit, track, ticket, reference, email',
-      views: 142,
-      helpfulCount: 38,
-    },
-  });
-
-  await prisma.knowledgeArticle.upsert({
-    where: { slug: 'rest-api-ticket-submission' },
-    update: {},
-    create: {
-      title: 'Submitting Tickets from React and Android Apps',
-      slug: 'rest-api-ticket-submission',
-      categoryId: catIntegration.id,
-      projectId: primaryProject.id,
-      content: `### Using Public Project Keys
-SupportHub allows external web applications, React frontends, and native Android apps to send support tickets directly into your unified dashboard.
-
-Header required:
-\`\`\`http
-X-Project-Key: pk_live_supporthub_primary_9021
-Content-Type: application/json
-\`\`\`
-
-POST Endpoint: \`https://support.subhanh.com/api/v1/tickets\`
-`,
-      isPublished: true,
-      keywords: 'api, integration, react, android, sdk',
-      views: 89,
-      helpfulCount: 24,
-    },
-  });
-  console.log('✅ Knowledge Base seeded');
-
-  // 9. Customers & Sample Tickets with rich conversations
+  // 8. Customers & Sample Tickets with rich conversations
   const customer1 = await prisma.customer.upsert({
     where: { email: 'alex.rivera@example.com' },
     update: {},
@@ -709,3 +631,4 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
+

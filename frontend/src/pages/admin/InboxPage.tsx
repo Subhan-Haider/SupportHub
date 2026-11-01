@@ -345,3 +345,4 @@ export function InboxPage() {
     </div>
   );
 }
+

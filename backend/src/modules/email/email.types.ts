@@ -29,3 +29,4 @@ export interface IEmailProvider {
   sendEmail(options: SendEmailOptions): Promise<EmailSendResult>;
   testConnection(): Promise<{ success: boolean; message: string }>;
 }
+

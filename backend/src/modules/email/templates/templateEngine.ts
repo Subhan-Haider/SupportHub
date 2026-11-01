@@ -78,3 +78,4 @@ export function renderEmail(
   const cleanHtml = sanitizeEmailHtml(populatedHtml);
   return wrapInTheme(cleanHtml, theme, themeOptions);
 }
+
