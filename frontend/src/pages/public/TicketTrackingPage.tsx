@@ -6,6 +6,7 @@ import { Input } from '../../components/ui/input';
 import { Textarea } from '../../components/ui/textarea';
 import { TicketStatusBadge } from '../../components/shared/TicketStatusBadge';
 import { PriorityBadge } from '../../components/shared/PriorityBadge';
+import { PublicFooter } from '../../components/public/PublicFooter';
 import { formatDate, formatBytes } from '../../lib/utils';
 import {
   ShieldCheck,
@@ -655,10 +656,7 @@ export function TicketTrackingPage() {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        <p>&copy; {new Date().getFullYear()} SupportHub. Secure Ticket Management</p>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

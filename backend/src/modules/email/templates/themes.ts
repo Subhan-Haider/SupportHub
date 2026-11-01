@@ -8,172 +8,81 @@ export interface ThemeOptions {
   supportEmail?: string;
 }
 
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return entities[character];
+  });
+
 export function wrapInTheme(
   contentHtml: string,
   theme: EmailThemeType = 'minimal_light',
   options: ThemeOptions = {}
 ): string {
-  const companyName = options.companyName || 'SupportHub';
-  const brandColor = options.brandColor || '#10b981';
-  const supportEmail = options.supportEmail || 'support@subhanh.com';
+  const companyName = escapeHtml(options.companyName || 'SupportHub');
+  const supportEmail = escapeHtml(options.supportEmail || 'hello@subhanh.com');
+  const requestedBrand = options.brandColor || '#059669';
+  const brandColor = /^#[0-9a-fA-F]{6}$/.test(requestedBrand) ? requestedBrand : '#059669';
+  const darkHeader = theme === 'premium_dark';
+  const blueTheme = theme === 'corporate_blue';
+  const accent = blueTheme ? '#2563eb' : brandColor;
+  const headerBackground = darkHeader ? '#111827' : '#ffffff';
+  const headerText = darkHeader ? '#f8fafc' : '#0f172a';
+  const shellBackground = darkHeader ? '#111827' : '#ffffff';
+  const shellBorder = darkHeader ? '#273449' : '#e2e8f0';
+  const outerBackground = darkHeader ? '#0b1220' : '#f3f6f5';
+  const footerBackground = darkHeader ? '#0b1220' : '#f8fafc';
+  const footerText = darkHeader ? '#94a3b8' : '#64748b';
+  const logoInitial = companyName.trim().charAt(0).toUpperCase() || 'S';
 
-  switch (theme) {
-    case 'premium_dark':
-      return `<!DOCTYPE html>
-<html>
+  return `<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
   <title>${companyName}</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #0b0f19; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #f1f5f9;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #0b0f19; padding: 32px 16px;">
+<body style="margin:0;padding:0;background-color:${outerBackground};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${outerBackground}" style="width:100%;background-color:${outerBackground};">
     <tr>
-      <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; background-color: #111827; border: 1px solid #1f2937; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
-          <!-- Header -->
+      <td align="center" style="padding:36px 16px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${shellBackground}" style="width:100%;max-width:600px;background-color:${shellBackground};border:1px solid ${shellBorder};border-radius:16px;overflow:hidden;">
+          <tr><td height="4" bgcolor="${accent}" style="height:4px;background-color:${accent};font-size:0;line-height:0;">&nbsp;</td></tr>
           <tr>
-            <td style="padding: 24px 32px; border-bottom: 1px solid #1f2937; background: linear-gradient(180deg, #1f2937 0%, #111827 100%);">
-              <span style="font-size: 20px; font-weight: 700; color: #10b981; letter-spacing: -0.5px;">${companyName}</span>
-            </td>
-          </tr>
-          <!-- Body -->
-          <tr>
-            <td style="padding: 32px; color: #e2e8f0; font-size: 15px; line-height: 1.6;">
-              ${contentHtml}
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 24px 32px; background-color: #0b0f19; border-top: 1px solid #1f2937; text-align: center; color: #64748b; font-size: 13px;">
-              <p style="margin: 0 0 8px;">Sent by ${companyName} &bull; <a href="mailto:${supportEmail}" style="color: #10b981; text-decoration: none;">${supportEmail}</a></p>
-              <p style="margin: 0;">&copy; ${new Date().getFullYear()} ${companyName}. All rights reserved.</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-
-    case 'modern_business':
-      return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${companyName}</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f1f5f9; padding: 32px 16px;">
-    <tr>
-      <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
-          <!-- Header Bar -->
-          <tr>
-            <td style="background-color: #0f172a; padding: 20px 32px;">
-              <table width="100%" cellpadding="0" cellspacing="0">
+            <td bgcolor="${headerBackground}" style="padding:22px 32px;border-bottom:1px solid ${shellBorder};background-color:${headerBackground};">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td><span style="font-size: 18px; font-weight: 700; color: #ffffff;">${companyName}</span></td>
-                  <td align="right"><span style="font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px;">Customer Support</span></td>
+                  <td valign="middle">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td width="34" height="34" align="center" valign="middle" bgcolor="${accent}" style="width:34px;height:34px;border-radius:10px;background-color:${accent};color:#ffffff;font-size:15px;font-weight:700;">${logoInitial}</td>
+                        <td style="padding-left:11px;color:${headerText};font-size:16px;font-weight:700;letter-spacing:-0.2px;">${companyName}</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" valign="middle" style="color:${darkHeader ? '#94a3b8' : '#64748b'};font-size:11px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">Support</td>
                 </tr>
               </table>
             </td>
           </tr>
-          <!-- Body -->
           <tr>
-            <td style="padding: 32px; font-size: 15px; line-height: 1.6; color: #334155;">
-              ${contentHtml}
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 20px 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 13px; color: #64748b; text-align: center;">
-              <p style="margin: 0 0 6px;">Questions? Reach us at <a href="mailto:${supportEmail}" style="color: #0f172a; font-weight: 600; text-decoration: none;">${supportEmail}</a></p>
-              <p style="margin: 0;">&copy; ${new Date().getFullYear()} ${companyName}. Support System</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-
-    case 'corporate_blue':
-      return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${companyName}</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #eff6ff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e3a8a;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #eff6ff; padding: 32px 16px;">
-    <tr>
-      <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; background-color: #ffffff; border: 1px solid #bfdbfe; border-radius: 8px; overflow: hidden;">
-          <!-- Top Accent Stripe -->
-          <tr><td height="4" style="background-color: #2563eb;"></td></tr>
-          <!-- Header -->
-          <tr>
-            <td style="padding: 24px 32px; border-bottom: 1px solid #e0e7ff;">
-              <span style="font-size: 20px; font-weight: 700; color: #1e40af;">${companyName}</span>
-            </td>
-          </tr>
-          <!-- Content -->
-          <tr>
-            <td style="padding: 32px; font-size: 15px; line-height: 1.6; color: #1e293b;">
-              ${contentHtml}
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 20px 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; color: #64748b; font-size: 13px;">
-              <p style="margin: 0 0 4px;">${companyName} Global Support</p>
-              <p style="margin: 0;"><a href="mailto:${supportEmail}" style="color: #2563eb; text-decoration: none;">${supportEmail}</a></p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-
-    case 'minimal_light':
-    default:
-      return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${companyName}</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="padding: 32px 16px;">
-    <tr>
-      <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-          <!-- Minimal top brand line -->
-          <tr><td height="3" style="background-color: ${brandColor};"></td></tr>
-          <tr>
-            <td style="padding: 24px 32px 12px;">
-              <span style="font-size: 18px; font-weight: 600; color: #0f172a;">${companyName}</span>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 12px 32px 32px; font-size: 15px; line-height: 1.6; color: #334155;">
+            <td bgcolor="#ffffff" style="padding:32px;color:#334155;background-color:#ffffff;font-size:15px;line-height:1.7;">
               ${contentHtml}
             </td>
           </tr>
           <tr>
-            <td style="padding: 20px 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 13px; color: #64748b;">
-              <table width="100%" cellpadding="0" cellspacing="0">
+            <td bgcolor="${footerBackground}" style="padding:20px 32px;border-top:1px solid ${shellBorder};background-color:${footerBackground};color:${footerText};font-size:12px;line-height:1.6;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td>&copy; ${new Date().getFullYear()} ${companyName}</td>
-                  <td align="right"><a href="mailto:${supportEmail}" style="color: ${brandColor}; text-decoration: none;">${supportEmail}</a></td>
+                  <td style="color:${footerText};">Need help? <a href="mailto:${supportEmail}" style="color:${accent};font-weight:600;text-decoration:none;">${supportEmail}</a></td>
+                  <td align="right" style="color:${footerText};">&copy; ${new Date().getFullYear()} ${companyName}</td>
                 </tr>
               </table>
             </td>
@@ -184,6 +93,4 @@ export function wrapInTheme(
   </table>
 </body>
 </html>`;
-  }
 }
-

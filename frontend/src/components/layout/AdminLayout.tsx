@@ -26,11 +26,18 @@ import {
 } from 'lucide-react';
 
 export function AdminLayout() {
-  const { admin } = useAuth();
+  const { admin, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // If not logged in, redirect to login
+  React.useEffect(() => {
+    if (!admin && !localStorage.getItem('supporthub_token')) {
+      navigate('/admin', { replace: true });
+    }
+  }, [admin, navigate]);
 
   const navItems = [
     { label: 'Overview', path: '/admin/dashboard', icon: LayoutDashboard },
@@ -136,15 +143,13 @@ export function AdminLayout() {
                 </div>
               </div>
             </div>
-            <a
-              href="/"
-              target="_blank"
-              rel="noreferrer"
-              title="Open Public Form"
-              className="text-slate-400 hover:text-emerald-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition-colors"
+            <button
+              onClick={logout}
+              title="Sign Out"
+              className="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition-colors"
             >
-              <ExternalLink className="w-4 h-4" />
-            </a>
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </aside>
@@ -188,15 +193,13 @@ export function AdminLayout() {
               })}
             </div>
             <div className="p-4 border-t border-slate-100">
-              <a
-                href="/"
-                target="_blank"
-                rel="noreferrer"
-                className="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg hover:bg-emerald-100"
+              <button
+                onClick={logout}
+                className="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100"
               >
-                <ExternalLink className="w-4 h-4" />
-                <span>View Public Form</span>
-              </a>
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out</span>
+              </button>
             </div>
           </div>
         </div>

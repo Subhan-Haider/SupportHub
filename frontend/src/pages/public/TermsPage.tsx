@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, FileText } from 'lucide-react';
+import { PublicFooter } from '../../components/public/PublicFooter';
 
 export function TermsPage() {
   return (
@@ -65,9 +66,7 @@ export function TermsPage() {
         </div>
       </main>
 
-      <footer className="bg-white border-t border-slate-200/80 py-6 text-center text-xs text-slate-500">
-        <p>&copy; {new Date().getFullYear()} SupportHub. Terms of Service</p>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

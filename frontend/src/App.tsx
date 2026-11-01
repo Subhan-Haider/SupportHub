@@ -39,7 +39,7 @@ export function App() {
           <Route path="/ticket/:reference" element={<TicketTrackingPage />} />
           <Route path="/ticket/lookup" element={<TicketTrackingPage />} />
 
-          {/* Admin Dashboard Routes (Direct Access - Login System Removed) */}
+          {/* Admin Dashboard Routes (Direct Access - No Login Required) */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardOverviewPage />} />

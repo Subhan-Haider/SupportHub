@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Shield } from 'lucide-react';
+import { PublicFooter } from '../../components/public/PublicFooter';
 
 export function PrivacyPage() {
   return (
@@ -72,9 +73,7 @@ export function PrivacyPage() {
         </div>
       </main>
 
-      <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        <p>&copy; {new Date().getFullYear()} SupportHub. Privacy Protection</p>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

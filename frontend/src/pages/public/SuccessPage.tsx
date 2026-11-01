@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
+import { PublicFooter } from '../../components/public/PublicFooter';
 import {
   CheckCircle2,
   Copy,
@@ -138,6 +139,8 @@ export function SuccessPage() {
           </div>
         </div>
       </main>
+
+      <PublicFooter />
     </div>
   );
 }
