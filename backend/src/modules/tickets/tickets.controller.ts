@@ -48,15 +48,39 @@ export async function createTicketHandler(req: Request, res: Response, next: Nex
   }
 }
 
+export async function verifyMatchingEmailHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { reference } = req.params;
+    const { email } = z.object({ email: z.string().email('Please enter a valid email address') }).parse(req.body);
+
+    const result = await ticketsService.verifyMatchingEmail(reference, email);
+    return res.json(result);
+  } catch (err: any) {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'EMAIL_MISMATCH',
+        message: err.message || 'The email address entered does not match this ticket.',
+      },
+    });
+  }
+}
+
 export async function requestVerificationHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const { reference } = req.params;
-    const { email } = z.object({ email: z.string().email() }).parse(req.body);
+    const { email } = z.object({ email: z.string().email('Please enter a valid email address') }).parse(req.body);
 
     const result = await ticketsService.requestVerification(reference, email);
     return res.json(result);
   } catch (err: any) {
-    next(err);
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'EMAIL_MISMATCH',
+        message: err.message || 'The email address entered does not match this ticket.',
+      },
+    });
   }
 }
 
@@ -68,7 +92,13 @@ export async function verifyCodeHandler(req: Request, res: Response, next: NextF
     const result = await ticketsService.verifyCode(reference, code);
     return res.json(result);
   } catch (err: any) {
-    next(err);
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'INVALID_CODE',
+        message: err.message || 'Invalid or expired verification code.',
+      },
+    });
   }
 }
 

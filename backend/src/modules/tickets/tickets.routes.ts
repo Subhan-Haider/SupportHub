@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   createTicketHandler,
+  verifyMatchingEmailHandler,
   requestVerificationHandler,
   verifyCodeHandler,
   getTicketForCustomerHandler,
@@ -29,6 +30,7 @@ router.post(
   createTicketHandler
 );
 
+router.post('/:reference/verify-email', verificationLimiter, verifyMatchingEmailHandler);
 router.post('/:reference/verify-request', verificationLimiter, requestVerificationHandler);
 router.post('/:reference/verify-code', verificationLimiter, verifyCodeHandler);
 router.get('/:reference/public', getTicketForCustomerHandler);

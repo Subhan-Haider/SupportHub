@@ -18,6 +18,8 @@ import {
   Search,
   Lock,
   Mail,
+  Copy,
+  Check,
 } from 'lucide-react';
 
 const ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'pdf', 'txt', 'docx', 'zip'];
@@ -60,6 +62,17 @@ export function ContactPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [emailCopied, setEmailCopied] = useState(false);
+
+  const copySupportEmail = async () => {
+    try {
+      await navigator.clipboard.writeText('hello@subhanh.com');
+      setEmailCopied(true);
+      window.setTimeout(() => setEmailCopied(false), 1800);
+    } catch {
+      setEmailCopied(false);
+    }
+  };
 
   const {
     register,
@@ -293,12 +306,24 @@ export function ContactPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900">Prefer email?</p>
-                <a
-                  href="mailto:hello@subhanh.com"
-                  className="mt-1 inline-block text-sm font-medium text-emerald-700 underline decoration-emerald-200 underline-offset-4 transition-colors hover:text-emerald-800 hover:decoration-emerald-500"
-                >
-                  hello@subhanh.com
-                </a>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <a
+                    href="mailto:hello@subhanh.com"
+                    className="text-sm font-medium text-emerald-700 underline decoration-emerald-200 underline-offset-4 transition-colors hover:text-emerald-800 hover:decoration-emerald-500"
+                  >
+                    hello@subhanh.com
+                  </a>
+                  <button
+                    type="button"
+                    onClick={copySupportEmail}
+                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    aria-label={emailCopied ? 'Email address copied' : 'Copy email address'}
+                    title={emailCopied ? 'Copied' : 'Copy email address'}
+                  >
+                    {emailCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {emailCopied ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
                 <p className="mt-1.5 text-xs leading-5 text-slate-500">
                   Reach our support team directly.
                 </p>
