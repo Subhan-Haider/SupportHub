@@ -99,15 +99,9 @@ export function ContactPage() {
       try {
         const res = await api.get('/projects/public');
         if (res.data.success && res.data.projects.length > 0) {
-          const projectsFromApi: PublicProject[] = res.data.projects;
-          const allOthersProject = projectsFromApi.find(
-            (project) => project.name.trim().toLowerCase() === 'all others',
-          );
-          const list = allOthersProject
-            ? [allOthersProject, ...projectsFromApi.filter((project) => project.id !== allOthersProject.id)]
-            : projectsFromApi;
+          const list: PublicProject[] = res.data.projects;
           setProjects(list);
-          const defaultProj = list[0];
+          const defaultProj = list.find((p) => p.isDefault) || list[0];
           setSelectedProject(defaultProj);
           setValue('projectKey', defaultProj.publicKey);
 
@@ -307,7 +301,7 @@ export function ContactPage() {
       {/* Main Two-Column Layout */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
-          
+
           {/* Intro */}
           <div className="lg:col-span-5 flex flex-col justify-start pt-2 lg:pt-12">
             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 mb-5">
@@ -400,10 +394,10 @@ export function ContactPage() {
                 {/* Optional Multi-Project / Service Selector if multiple projects configured */}
                 {projects.length > 1 && (
                   <div>
-                    <label className="mb-2.5 block text-sm font-semibold text-slate-900">
-                      What do you need help with?
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Regarding Service / App
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="group" aria-label="Choose a service">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {projects.map((proj) => {
                         const isSelected = selectedProject?.id === proj.id;
                         return (
@@ -411,24 +405,18 @@ export function ContactPage() {
                             key={proj.id}
                             type="button"
                             onClick={() => handleProjectSelect(proj)}
-                            aria-pressed={isSelected}
-                            className={`flex min-h-12 items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
-                              isSelected
-                                ? 'border-emerald-600 bg-emerald-50/70 shadow-sm text-emerald-950'
-                                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'
-                            }`}
-                          >
-                            <span
-                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                                isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300 bg-white'
+                            className={`p-2.5 rounded-xl border text-left transition-all ${isSelected
+                              ? 'border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-600 text-emerald-950'
+                              : 'border-slate-200 bg-slate-50/50 hover:bg-slate-100/70 text-slate-700'
                               }`}
-                              aria-hidden="true"
-                            >
-                              {isSelected && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-semibold">{proj.name}</span>
-                            </span>
+                          >
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: proj.brandingColor || '#10b981' }}
+                              />
+                              <span className="text-xs font-semibold truncate">{proj.name}</span>
+                            </div>
                           </button>
                         );
                       })}
@@ -447,9 +435,8 @@ export function ContactPage() {
                       type="text"
                       placeholder="Enter your full name"
                       disabled={isSubmitting}
-                      className={`flex h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${
-                        errors.name ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
-                      }`}
+                      className={`flex h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${errors.name ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
+                        }`}
                       {...register('name')}
                     />
                     {errors.name && (
@@ -469,9 +456,8 @@ export function ContactPage() {
                       type="email"
                       placeholder="you@example.com"
                       disabled={isSubmitting}
-                      className={`flex h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${
-                        errors.email ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
-                      }`}
+                      className={`flex h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${errors.email ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
+                        }`}
                       {...register('email')}
                     />
                     {errors.email && (
@@ -493,9 +479,8 @@ export function ContactPage() {
                     type="text"
                     placeholder="What can we help you with?"
                     disabled={isSubmitting}
-                    className={`flex h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${
-                      errors.subject ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
-                    }`}
+                    className={`flex h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${errors.subject ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
+                      }`}
                     {...register('subject')}
                   />
                   {errors.subject && (
@@ -516,9 +501,8 @@ export function ContactPage() {
                     rows={5}
                     placeholder="Describe your question or issue..."
                     disabled={isSubmitting}
-                    className={`flex min-h-[120px] w-full rounded-lg border bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors resize-y leading-relaxed ${
-                      errors.message ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
-                    }`}
+                    className={`flex min-h-[120px] w-full rounded-lg border bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors resize-y leading-relaxed ${errors.message ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
+                      }`}
                     {...register('message')}
                   />
                   {errors.message && (
@@ -555,11 +539,10 @@ export function ContactPage() {
                     role="button"
                     tabIndex={0}
                     aria-label="Upload attachments"
-                    className={`border border-dashed rounded-xl px-4 py-3 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                      isDragging
-                        ? 'border-emerald-500 bg-emerald-50/60'
-                        : 'border-slate-200/90 hover:border-emerald-500/60 bg-slate-50/40 hover:bg-slate-50'
-                    }`}
+                    className={`border border-dashed rounded-xl px-4 py-3 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${isDragging
+                      ? 'border-emerald-500 bg-emerald-50/60'
+                      : 'border-slate-200/90 hover:border-emerald-500/60 bg-slate-50/40 hover:bg-slate-50'
+                      }`}
                   >
                     <input
                       ref={fileInputRef}

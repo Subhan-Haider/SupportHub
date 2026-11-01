@@ -260,12 +260,10 @@ export function TicketDetailPage() {
                 msg.senderEmail?.trim().toLowerCase() === currentAdmin?.email?.trim().toLowerCase();
               const adminAvatarUrl = isAdmin && !isInternal
                 ? msg.admin?.avatarUrl ||
-                  (isCurrentAdminMessage ? currentAdmin?.avatarUrl : undefined) ||
-                  (msg.senderEmail ? `https://unavatar.io/${encodeURIComponent(msg.senderEmail)}` : undefined)
+                  msg.avatarUrl ||
+                  (isCurrentAdminMessage ? currentAdmin?.avatarUrl : undefined)
                 : undefined;
-              const customerAvatarUrl = !isAdmin && !isInternal
-                ? (msg.senderEmail ? `https://unavatar.io/${encodeURIComponent(msg.senderEmail)}` : undefined)
-                : undefined;
+              const customerAvatarUrl = undefined;
 
               return (
                 <div

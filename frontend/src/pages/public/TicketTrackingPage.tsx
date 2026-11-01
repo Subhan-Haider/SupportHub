@@ -681,22 +681,26 @@ export function TicketTrackingPage() {
                         <div
                           className={`w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold shrink-0 ${
                             isAdmin
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200'
+                              ? 'bg-emerald-600 text-white shadow-2xs'
+                              : 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80'
                           }`}
                         >
-                          {msg.senderEmail && !failedAvatars[msg.id] ? (
-                            <img
-                              src={`https://unavatar.io/${encodeURIComponent(msg.senderEmail)}`}
-                              alt={msg.senderName}
-                              className="h-full w-full object-cover"
-                              onError={() => setFailedAvatars((prev) => ({ ...prev, [msg.id]: true }))}
-                              referrerPolicy="no-referrer"
-                            />
-                          ) : isAdmin ? (
-                            msg.senderName?.trim()?.charAt(0)?.toUpperCase() || 'S'
+                          {isAdmin ? (
+                            (msg.admin?.avatarUrl || msg.avatarUrl) && !failedAvatars[msg.id] ? (
+                              <img
+                                src={msg.admin?.avatarUrl || msg.avatarUrl}
+                                alt={msg.senderName}
+                                className="h-full w-full object-cover"
+                                onError={() => setFailedAvatars((prev) => ({ ...prev, [msg.id]: true }))}
+                                referrerPolicy="no-referrer"
+                              />
+                            ) : (
+                              <span>{msg.senderName?.trim()?.charAt(0)?.toUpperCase() || 'S'}</span>
+                            )
                           ) : (
-                            msg.senderName?.trim()?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />
+                            <div className="w-full h-full flex items-center justify-center bg-slate-100 text-slate-600 font-semibold text-xs">
+                              {msg.senderName?.trim()?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />}
+                            </div>
                           )}
                         </div>
                         <div>

@@ -342,6 +342,7 @@ export class TicketsService {
           where: { isInternal: false }, // STRICT FILTER: Internal notes NEVER returned!
           orderBy: { createdAt: 'asc' },
           include: {
+            admin: { select: { id: true, name: true, avatarUrl: true, email: true } },
             attachments: {
               select: { id: true, originalName: true, fileSize: true, mimeType: true },
             },
@@ -357,7 +358,42 @@ export class TicketsService {
       throw new Error('Ticket not found');
     }
 
-    return ticket;
+    // Resolve admin profile photo for any admin messages
+    const unlinkedAdminEmails = [
+      ...new Set(
+        ticket.messages
+          .filter((m) => m.senderType === 'admin' && !m.admin?.avatarUrl && m.senderEmail)
+          .map((m) => m.senderEmail!.trim().toLowerCase())
+      ),
+    ];
+    const unlinkedAdmins = unlinkedAdminEmails.length
+      ? await prisma.externalAdminMapping.findMany({
+          where: { email: { in: unlinkedAdminEmails } },
+          select: { id: true, name: true, email: true, avatarUrl: true },
+        })
+      : [];
+    const adminsByEmail = new Map(unlinkedAdmins.map((a) => [a.email.toLowerCase(), a]));
+
+    return {
+      ...ticket,
+      messages: ticket.messages.map((message) => {
+        const resolvedAdmin =
+          message.admin || adminsByEmail.get(message.senderEmail?.trim().toLowerCase() || '') || null;
+        const resolvedAvatarUrl = resolvedAdmin?.avatarUrl || null;
+
+        return {
+          ...message,
+          admin: resolvedAdmin
+            ? {
+                id: resolvedAdmin.id,
+                name: resolvedAdmin.name,
+                avatarUrl: resolvedAvatarUrl,
+              }
+            : null,
+          avatarUrl: resolvedAvatarUrl,
+        };
+      }),
+    };
   }
 
   /**

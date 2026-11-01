@@ -246,6 +246,29 @@ export function InboxPage() {
                     >
                       <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                         <div className="flex items-center gap-2">
+                          <div
+                            className={`w-6 h-6 rounded-full overflow-hidden flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                              isInternal
+                                ? 'bg-amber-600 text-white'
+                                : isAdmin
+                                ? 'bg-emerald-600 text-white shadow-2xs'
+                                : 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200'
+                            }`}
+                          >
+                            {isInternal ? (
+                              <Lock className="w-3 h-3 text-white" />
+                            ) : isAdmin && (msg.admin?.avatarUrl || msg.avatarUrl || (msg.senderEmail === admin?.email ? admin?.avatarUrl : undefined)) ? (
+                              <img
+                                src={msg.admin?.avatarUrl || msg.avatarUrl || (msg.senderEmail === admin?.email ? admin?.avatarUrl : undefined)}
+                                alt={msg.senderName}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : isAdmin ? (
+                              <span>{msg.senderName?.trim()?.charAt(0)?.toUpperCase() || 'S'}</span>
+                            ) : (
+                              <span>{msg.senderName?.trim()?.charAt(0)?.toUpperCase() || <User className="w-3 h-3 text-slate-500" />}</span>
+                            )}
+                          </div>
                           <span className="font-bold text-slate-900">{msg.senderName}</span>
                           {isInternal ? (
                             <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-1 rounded">

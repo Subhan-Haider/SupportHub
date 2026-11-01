@@ -141,3 +141,4 @@ export function getActiveVerifiedSessions(): ActiveTicketSession[] {
     return [];
   }
 }
+
