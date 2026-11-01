@@ -9,6 +9,14 @@ import { PriorityBadge } from '../../components/shared/PriorityBadge';
 import { PublicFooter } from '../../components/public/PublicFooter';
 import { formatDate, formatBytes } from '../../lib/utils';
 import {
+  getStoredTicketToken,
+  saveCustomerTicketSession,
+  clearStoredTicketToken,
+  getSavedCustomerEmail,
+  getActiveVerifiedSessions,
+  type ActiveTicketSession,
+} from '../../lib/customerSession';
+import {
   ShieldCheck,
   KeyRound,
   Send,
@@ -22,6 +30,9 @@ import {
   Mail,
   CheckCircle2,
   RefreshCw,
+  LogOut,
+  Clock,
+  Sparkles,
 } from 'lucide-react';
 
 export function TicketTrackingPage() {
@@ -33,15 +44,19 @@ export function TicketTrackingPage() {
 
   const initialRef =
     paramReference && paramReference !== 'lookup'
-      ? paramReference
-      : locationState?.reference || '';
+      ? paramReference.trim().toUpperCase()
+      : locationState?.reference?.trim().toUpperCase() || '';
 
   const [reference, setReference] = useState<string>(initialRef);
-  const [email, setEmail] = useState<string>(locationState?.email || '');
+  const [email, setEmail] = useState<string>(
+    locationState?.email || getSavedCustomerEmail() || ''
+  );
   const [code, setCode] = useState<string>('');
   const [token, setToken] = useState<string | null>(() => {
-    return initialRef ? sessionStorage.getItem(`tkt_token_${initialRef}`) : null;
+    return initialRef ? getStoredTicketToken(initialRef) : null;
   });
+
+  const [activeSessions, setActiveSessions] = useState<ActiveTicketSession[]>([]);
 
   // Workflow states: 'lookup' | 'enter_code' | 'view_ticket'
   const [stage, setStage] = useState<'lookup' | 'enter_code' | 'view_ticket'>('lookup');
@@ -57,52 +72,102 @@ export function TicketTrackingPage() {
   const [isSendingReply, setIsSendingReply] = useState<boolean>(false);
   const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
 
+  // Check if currently entered reference has an active 3-day token
+  const hasActiveSessionForEnteredRef = Boolean(
+    reference.trim() && getStoredTicketToken(reference.trim())
+  );
+
   useEffect(() => {
-    if (initialRef && initialRef !== 'lookup') {
-      setReference(initialRef);
-      const savedToken = sessionStorage.getItem(`tkt_token_${initialRef}`);
-      if (savedToken) {
-        setToken(savedToken);
-        loadTicket(initialRef, savedToken);
-      } else {
-        setStage('lookup');
-      }
-    } else {
-      setStage('lookup');
+    // 1. Refresh active verified sessions
+    const sessions = getActiveVerifiedSessions();
+    setActiveSessions(sessions);
+
+    // 2. Prefill customer email if not populated
+    const savedEmail = getSavedCustomerEmail();
+    if (savedEmail && !email) {
+      setEmail(savedEmail);
     }
+
+    // 3. Auto-load ticket if valid 3-day session exists
+    if (initialRef && initialRef !== 'lookup') {
+      const cleanRef = initialRef.trim().toUpperCase();
+      setReference(cleanRef);
+      const storedToken = getStoredTicketToken(cleanRef);
+      if (storedToken) {
+        setToken(storedToken);
+        loadTicket(cleanRef, storedToken);
+        return;
+      }
+    }
+    setStage('lookup');
   }, [initialRef]);
 
-  const loadTicket = async (ref: string, accessTok: string) => {
+  const loadTicket = async (ref: string, accessTok?: string) => {
+    const cleanRef = ref.trim().toUpperCase();
+    const tokenToUse = accessTok || token || getStoredTicketToken(cleanRef);
     try {
       setIsLoading(true);
       setError(null);
-      const res = await api.get(`/tickets/${ref}/public`, {
-        params: { token: accessTok },
+      const res = await api.get(`/tickets/${cleanRef}/public`, {
+        params: tokenToUse ? { token: tokenToUse } : undefined,
       });
       if (res.data.success && res.data.ticket) {
-        setTicket(res.data.ticket);
+        const loadedTicket = res.data.ticket;
+        setTicket(loadedTicket);
         setStage('view_ticket');
+
+        const activeTok = res.data.token || tokenToUse;
+        if (activeTok) {
+          setToken(activeTok);
+          saveCustomerTicketSession(
+            cleanRef,
+            activeTok,
+            loadedTicket.customer?.email || email,
+            loadedTicket.subject
+          );
+          setActiveSessions(getActiveVerifiedSessions());
+        }
       }
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Access token invalid or expired. Please verify your email again.');
+      const isExpired =
+        err.response?.status === 401 ||
+        err.response?.data?.error?.code === 'SESSION_EXPIRED';
+      clearStoredTicketToken(cleanRef);
       setToken(null);
-      sessionStorage.removeItem(`tkt_token_${ref}`);
+      setTicket(null);
+      setActiveSessions(getActiveVerifiedSessions());
+      if (isExpired) {
+        setError('Your 3-day verification session has expired. Please verify your email again.');
+      } else {
+        setError(
+          err.response?.data?.error?.message ||
+            'Verification required to view this ticket. Please verify your email.'
+        );
+      }
       setStage('lookup');
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Request a 6-digit verification code sent to the matching email
+  // Request a 6-digit verification code sent to the matching email (or open directly if session active)
   const handleRequestCode = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const cleanRef = reference.trim();
+    const cleanRef = reference.trim().toUpperCase();
     const cleanEmail = email.trim();
 
     if (!cleanRef) {
       setError('Please enter your ticket reference number.');
       return;
     }
+
+    // Check if active 3-day session exists for this ticket
+    const storedToken = getStoredTicketToken(cleanRef);
+    if (storedToken) {
+      await loadTicket(cleanRef, storedToken);
+      return;
+    }
+
     if (!cleanEmail) {
       setError('Please enter the matching email address.');
       return;
@@ -131,17 +196,20 @@ export function TicketTrackingPage() {
     e.preventDefault();
     if (!code.trim()) return;
 
+    const cleanRef = reference.trim().toUpperCase();
     try {
       setIsLoading(true);
       setError(null);
-      const res = await api.post(`/tickets/${reference.trim()}/verify-code`, {
+      const res = await api.post(`/tickets/${cleanRef}/verify-code`, {
         code: code.trim(),
       });
       if (res.data.success && res.data.token) {
         const receivedToken = res.data.token;
+        const verifiedEmail = res.data.email || email.trim();
         setToken(receivedToken);
-        sessionStorage.setItem(`tkt_token_${reference.trim()}`, receivedToken);
-        await loadTicket(reference.trim(), receivedToken);
+        saveCustomerTicketSession(cleanRef, receivedToken, verifiedEmail);
+        setActiveSessions(getActiveVerifiedSessions());
+        await loadTicket(cleanRef, receivedToken);
       }
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Invalid or expired verification code.');
@@ -152,30 +220,47 @@ export function TicketTrackingPage() {
 
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!replyBody.trim() || !token) return;
+    if (!replyBody.trim()) return;
+
+    const cleanRef = reference.trim().toUpperCase();
+    const activeToken = token || getStoredTicketToken(cleanRef);
+    if (!activeToken) {
+      setError('Verification token missing. Please verify your email again.');
+      return;
+    }
 
     try {
       setIsSendingReply(true);
       setError(null);
 
       const formData = new FormData();
-      formData.append('token', token);
+      formData.append('token', activeToken);
       formData.append('message', replyBody.trim());
       replyFiles.forEach((file) => {
         formData.append('attachments', file);
       });
 
-      const res = await api.post(`/tickets/${reference}/messages`, formData, {
+      const res = await api.post(`/tickets/${cleanRef}/messages`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 
       if (res.data.success) {
         setReplyBody('');
         setReplyFiles([]);
-        await loadTicket(reference, token);
+        await loadTicket(cleanRef, activeToken);
       }
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Failed to post reply.');
+      const isExpired =
+        err.response?.status === 401 ||
+        err.response?.data?.error?.code === 'SESSION_EXPIRED';
+      if (isExpired) {
+        clearStoredTicketToken(cleanRef);
+        setToken(null);
+        setError('Your 3-day verification session has expired. Please verify your email again.');
+        setStage('lookup');
+      } else {
+        setError(err.response?.data?.error?.message || 'Failed to post reply.');
+      }
     } finally {
       setIsSendingReply(false);
     }
@@ -188,17 +273,29 @@ export function TicketTrackingPage() {
   };
 
   const handleTrackAnother = () => {
-    if (reference) {
-      sessionStorage.removeItem(`tkt_token_${reference}`);
-    }
     setTicket(null);
     setToken(null);
     setReference('');
-    setEmail('');
     setCode('');
     setError(null);
     setInfoMessage(null);
     setStage('lookup');
+    setActiveSessions(getActiveVerifiedSessions());
+    navigate('/ticket/lookup');
+  };
+
+  const handleSignOutTicket = () => {
+    if (reference) {
+      clearStoredTicketToken(reference);
+    }
+    setTicket(null);
+    setToken(null);
+    setReference('');
+    setCode('');
+    setError(null);
+    setInfoMessage('You have successfully signed out of this ticket session.');
+    setStage('lookup');
+    setActiveSessions(getActiveVerifiedSessions());
     navigate('/ticket/lookup');
   };
 
@@ -211,19 +308,29 @@ export function TicketTrackingPage() {
             <img src="/logo.png" alt="SupportHub Logo" className="w-8 h-8 rounded-xl object-contain shadow-xs shadow-emerald-600/20" />
             <span className="font-bold text-slate-900 tracking-tight text-base">SupportHub</span>
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {stage === 'view_ticket' && (
-              <button
-                onClick={handleTrackAnother}
-                className="text-xs font-semibold text-slate-600 hover:text-emerald-700 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors"
-              >
-                <Search className="w-3.5 h-3.5" />
-                <span>Track another ticket</span>
-              </button>
+              <>
+                <button
+                  onClick={handleTrackAnother}
+                  className="text-xs font-semibold text-slate-600 hover:text-emerald-700 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                  <span>Lookup another</span>
+                </button>
+                <button
+                  onClick={handleSignOutTicket}
+                  title="Sign out of this ticket session on this browser"
+                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-white transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign out</span>
+                </button>
+              </>
             )}
             <Link
               to="/"
-              className="text-sm font-medium text-slate-600 hover:text-emerald-700 flex items-center gap-2 transition-colors"
+              className="text-sm font-medium text-slate-600 hover:text-emerald-700 flex items-center gap-2 transition-colors ml-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Contact support</span>
@@ -243,7 +350,7 @@ export function TicketTrackingPage() {
               Track Your Request
             </h1>
             <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-600">
-              Enter your ticket reference and matching email address to view updates.
+              Enter your ticket reference and email to view updates securely.
             </p>
           </div>
         )}
@@ -263,6 +370,52 @@ export function TicketTrackingPage() {
           <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.28)] relative overflow-hidden">
             <div className="absolute top-0 inset-x-0 h-1.5 bg-emerald-600" />
 
+            {/* Active Verified Sessions Section (3-day remembered sessions) */}
+            {activeSessions.length > 0 && (
+              <div className="mb-6 p-4 rounded-xl bg-emerald-50/90 border border-emerald-200/90 shadow-2xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                    Active 3-Day Verified Sessions
+                  </span>
+                  <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-200/70 px-2 py-0.5 rounded-full">
+                    No OTP needed
+                  </span>
+                </div>
+                <p className="text-[11px] text-emerald-800/90 mb-3 leading-relaxed">
+                  Your email is already verified for the following ticket(s). Click to open instantly:
+                </p>
+                <div className="space-y-2">
+                  {activeSessions.map((s) => (
+                    <button
+                      key={s.reference}
+                      type="button"
+                      onClick={() => {
+                        setReference(s.reference);
+                        if (s.email) setEmail(s.email);
+                        loadTicket(s.reference, s.token);
+                      }}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 bg-white rounded-lg border border-emerald-200 hover:border-emerald-500 hover:shadow-xs transition-all text-left cursor-pointer group"
+                    >
+                      <div className="truncate pr-2">
+                        <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-emerald-700">
+                          {s.reference}
+                        </span>
+                        {s.subject && (
+                          <span className="text-[11px] text-slate-500 ml-2 truncate">
+                            — {s.subject}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs font-bold text-emerald-600 group-hover:text-emerald-700 flex items-center gap-1 shrink-0">
+                        Open &rarr;
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
               <ShieldCheck className="w-6 h-6" />
             </div>
@@ -271,13 +424,20 @@ export function TicketTrackingPage() {
               Verify your email to view this ticket
             </h2>
             <p className="text-xs sm:text-sm leading-relaxed text-slate-500 mt-1 mb-6">
-              Enter your ticket reference and the email used when you submitted it. We’ll send a one-time code before showing ticket details.
+              Enter your ticket reference and email. Once verified, you will have instant access for 3 days without re-verifying.
             </p>
 
             {error && (
               <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 flex items-start gap-2.5 text-left">
                 <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
                 <p className="text-xs font-medium leading-5 text-red-800">{error}</p>
+              </div>
+            )}
+
+            {infoMessage && (
+              <div className="mb-5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{infoMessage}</span>
               </div>
             )}
 
@@ -293,6 +453,12 @@ export function TicketTrackingPage() {
                   }}
                   required
                 />
+                {hasActiveSessionForEnteredRef && (
+                  <p className="mt-1 text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    Active 3-day verification session detected. Click below to view immediately.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -308,18 +474,36 @@ export function TicketTrackingPage() {
                   required
                 />
                 <p className="mt-1 text-[11px] text-slate-500">
-                  We’ll send a 6-digit verification code to this address.
+                  {hasActiveSessionForEnteredRef
+                    ? 'Email already authenticated for this ticket on this device.'
+                    : 'We’ll send a 6-digit verification code to this address.'}
                 </p>
               </div>
 
               <Button
                 type="submit"
-                className="w-full rounded-xl py-3 font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                className="w-full rounded-xl py-3 font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
                 isLoading={isLoading}
               >
-                <Mail className="w-4 h-4 mr-2" />
-                Send verification code
+                {hasActiveSessionForEnteredRef ? (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Open Ticket (Active Session)
+                  </>
+                ) : (
+                  <>
+                    <Mail className="w-4 h-4 mr-2" />
+                    Send verification code
+                  </>
+                )}
               </Button>
+
+              <div className="pt-2 text-center">
+                <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Session cookies remain active for 3 days after verification.</span>
+                </p>
+              </div>
             </form>
           </div>
         )}
@@ -373,7 +557,7 @@ export function TicketTrackingPage() {
 
               <Button
                 type="submit"
-                className="w-full rounded-xl py-3 font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                className="w-full rounded-xl py-3 font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
                 isLoading={isLoading}
               >
                 Verify &amp; View Ticket
@@ -383,7 +567,7 @@ export function TicketTrackingPage() {
                 <button
                   type="button"
                   onClick={() => setStage('lookup')}
-                  className="text-slate-500 hover:text-slate-800 transition-colors"
+                  className="text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
                 >
                   &larr; Change email or reference
                 </button>
@@ -392,11 +576,18 @@ export function TicketTrackingPage() {
                   type="button"
                   onClick={handleRequestCode}
                   disabled={isLoading}
-                  className="font-semibold text-emerald-600 hover:text-emerald-700 transition-colors flex items-center gap-1"
+                  className="font-semibold text-emerald-600 hover:text-emerald-700 transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>Resend code</span>
                 </button>
+              </div>
+
+              <div className="pt-2 text-center">
+                <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Verifying grants 3-day access without needing another code.</span>
+                </p>
               </div>
             </form>
           </div>
@@ -407,6 +598,23 @@ export function TicketTrackingPage() {
         {/* ========================================================================= */}
         {stage === 'view_ticket' && ticket && (
           <div className="space-y-6">
+            {/* 3-Day Session Status Banner */}
+            <div className="bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-emerald-950">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  <strong>Authenticated Session:</strong> You can view and reply to this ticket on this device for <strong>3 days</strong> without re-verifying.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOutTicket}
+                className="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:underline shrink-0 text-left sm:text-right cursor-pointer"
+              >
+                Sign out of session &rarr;
+              </button>
+            </div>
+
             {/* Ticket Header Card */}
             <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.24)]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
@@ -520,7 +728,7 @@ export function TicketTrackingPage() {
                           {msg.attachments.map((att: any) => (
                             <a
                               key={att.id}
-                              href={`/api/v1/attachments/${att.id}?token=${token}`}
+                              href={`/api/v1/attachments/${att.id}?token=${token || ''}`}
                               target="_blank"
                               rel="noreferrer"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:border-emerald-500 hover:text-emerald-700 transition-colors"

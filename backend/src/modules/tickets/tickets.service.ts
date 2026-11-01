@@ -182,12 +182,29 @@ export class TicketsService {
       }).catch(console.error);
     }
 
+    // 8. Generate 3-Day Customer Access Token for seamless immediate tracking
+    const customerToken = crypto.randomBytes(32).toString('hex');
+    const sessionExpiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days (72 hours)
+    await prisma.customerVerification.create({
+      data: {
+        customerId: customer!.id,
+        ticketId: ticket.id,
+        token: customerToken,
+        code: 'DIRECT_ACCESS',
+        usedAt: new Date(),
+        expiresAt: sessionExpiresAt,
+      },
+    });
+
     return {
       id: ticket.id,
       reference: ticket.reference,
       subject: ticket.subject,
       status: ticket.status,
       createdAt: ticket.createdAt,
+      customerToken,
+      customerEmail: cleanEmail,
+      expiresAt: sessionExpiresAt.toISOString(),
     };
   }
 
@@ -246,11 +263,13 @@ export class TicketsService {
   }
 
   /**
-   * Verify Code and Return Access Token
+   * Verify Code and Return Access Token (Valid for 3 Days / 72 Hours)
    */
   async verifyCode(reference: string, code: string) {
+    const cleanRef = reference.trim();
     const ticket = await prisma.ticket.findUnique({
-      where: { reference },
+      where: { reference: cleanRef },
+      include: { customer: true },
     });
 
     if (!ticket) {
@@ -270,15 +289,23 @@ export class TicketsService {
       throw new Error('Invalid or expired verification code');
     }
 
-    // Mark as used
+    // Extend session expiration to 3 days (72 hours)
+    const sessionExpiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+    // Mark as used and extend session expiration
     await prisma.customerVerification.update({
       where: { id: verification.id },
-      data: { usedAt: new Date() },
+      data: {
+        usedAt: new Date(),
+        expiresAt: sessionExpiresAt,
+      },
     });
 
     return {
       success: true,
       token: verification.token,
+      expiresAt: sessionExpiresAt.toISOString(),
+      email: ticket.customer.email,
     };
   }
 
@@ -292,7 +319,18 @@ export class TicketsService {
     });
 
     if (!verification || verification.ticket?.reference !== reference) {
-      throw new Error('Unauthorized or expired access token');
+      const err = new Error('Invalid or unrecognized access token');
+      (err as any).statusCode = 401;
+      (err as any).code = 'INVALID_TOKEN';
+      throw err;
+    }
+
+    // Check if 3-day session has expired
+    if (verification.expiresAt && verification.expiresAt < new Date()) {
+      const err = new Error('Your 3-day verification session has expired. Please verify your email again.');
+      (err as any).statusCode = 401;
+      (err as any).code = 'SESSION_EXPIRED';
+      throw err;
     }
 
     const ticket = await prisma.ticket.findUnique({
@@ -332,7 +370,18 @@ export class TicketsService {
     });
 
     if (!verification || verification.ticket?.reference !== reference) {
-      throw new Error('Unauthorized or expired access token');
+      const err = new Error('Invalid or unrecognized access token');
+      (err as any).statusCode = 401;
+      (err as any).code = 'INVALID_TOKEN';
+      throw err;
+    }
+
+    // Check if 3-day session has expired
+    if (verification.expiresAt && verification.expiresAt < new Date()) {
+      const err = new Error('Your 3-day verification session has expired. Please verify your email again.');
+      (err as any).statusCode = 401;
+      (err as any).code = 'SESSION_EXPIRED';
+      throw err;
     }
 
     const ticket = verification.ticket;

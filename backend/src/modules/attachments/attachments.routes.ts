@@ -47,9 +47,11 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
       }
     }
 
-    // Customer token check (passed as ?token=... or header)
+    // Customer token check (passed as ?token=..., header, or 3-day cookie)
     if (!isAuthorized) {
-      const customerToken = (req.query.token as string) || req.headers['x-customer-token'];
+      const ticketRef = attachment.ticket?.reference;
+      const cookieToken = ticketRef ? req.cookies?.[`supporthub_tkt_${ticketRef}`] : undefined;
+      const customerToken = (req.query.token as string) || req.headers['x-customer-token'] || cookieToken;
       if (customerToken) {
         const verification = await prisma.customerVerification.findUnique({
           where: { token: String(customerToken) },

@@ -7,6 +7,7 @@ import { api } from '../../lib/api';
 import { Button } from '../../components/ui/button';
 import { PublicFooter } from '../../components/public/PublicFooter';
 import { formatBytes } from '../../lib/utils';
+import { saveCustomerTicketSession } from '../../lib/customerSession';
 import {
   Send,
   UploadCloud,
@@ -98,12 +99,15 @@ export function ContactPage() {
       try {
         const res = await api.get('/projects/public');
         if (res.data.success && res.data.projects.length > 0) {
-          const list: PublicProject[] = res.data.projects;
+          const projectsFromApi: PublicProject[] = res.data.projects;
+          const allOthersProject = projectsFromApi.find(
+            (project) => project.name.trim().toLowerCase() === 'all others',
+          );
+          const list = allOthersProject
+            ? [allOthersProject, ...projectsFromApi.filter((project) => project.id !== allOthersProject.id)]
+            : projectsFromApi;
           setProjects(list);
-          const defaultProj =
-            list.find((p) => p.name.trim().toLowerCase() === 'all others') ||
-            list.find((p) => p.isDefault) ||
-            list[0];
+          const defaultProj = list[0];
           setSelectedProject(defaultProj);
           setValue('projectKey', defaultProj.publicKey);
 
@@ -234,6 +238,15 @@ export function ContactPage() {
       });
 
       if (res.data.success) {
+        if (res.data.customerToken && res.data.reference) {
+          saveCustomerTicketSession(
+            res.data.reference,
+            res.data.customerToken,
+            values.email.trim(),
+            values.subject.trim()
+          );
+        }
+
         navigate('/success', {
           state: {
             reference: res.data.reference,

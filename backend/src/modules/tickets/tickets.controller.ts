@@ -37,10 +37,30 @@ export async function createTicketHandler(req: Request, res: Response, next: Nex
       files,
     }, clientIp);
 
+    // Set 3-day (72-hour) authentication cookie for newly created ticket
+    const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+    if (result.customerToken) {
+      res.cookie(`supporthub_tkt_${result.reference}`, result.customerToken, {
+        maxAge: threeDaysMs,
+        httpOnly: false,
+        sameSite: 'lax',
+        path: '/',
+      });
+      res.cookie('supporthub_customer_email', validated.email.trim(), {
+        maxAge: threeDaysMs,
+        httpOnly: false,
+        sameSite: 'lax',
+        path: '/',
+      });
+    }
+
     return res.status(201).json({
       success: true,
       message: 'Your message has been successfully submitted.',
       reference: result.reference,
+      customerToken: result.customerToken,
+      customerEmail: validated.email.trim(),
+      expiresAt: result.expiresAt,
       ticket: result,
     });
   } catch (err: any) {
@@ -72,6 +92,24 @@ export async function verifyCodeHandler(req: Request, res: Response, next: NextF
     const { code } = z.object({ code: z.string().min(4).max(10) }).parse(req.body);
 
     const result = await ticketsService.verifyCode(reference, code);
+
+    // Set 3-day (72-hour) persistent authentication cookies
+    const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+    res.cookie(`supporthub_tkt_${reference.trim()}`, result.token, {
+      maxAge: threeDaysMs,
+      httpOnly: false,
+      sameSite: 'lax',
+      path: '/',
+    });
+    if (result.email) {
+      res.cookie('supporthub_customer_email', result.email, {
+        maxAge: threeDaysMs,
+        httpOnly: false,
+        sameSite: 'lax',
+        path: '/',
+      });
+    }
+
     return res.json(result);
   } catch (err: any) {
     return res.status(400).json({
@@ -87,7 +125,11 @@ export async function verifyCodeHandler(req: Request, res: Response, next: NextF
 export async function getTicketForCustomerHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const { reference } = req.params;
-    const token = (req.query.token as string) || (req.headers['x-customer-token'] as string);
+    const cookieToken = req.cookies?.[`supporthub_tkt_${reference.trim()}`];
+    const token =
+      (req.query.token as string) ||
+      (req.headers['x-customer-token'] as string) ||
+      cookieToken;
 
     if (!token) {
       return res.status(401).json({
@@ -100,8 +142,19 @@ export async function getTicketForCustomerHandler(req: Request, res: Response, n
     return res.json({
       success: true,
       ticket,
+      token, // Return token so frontend stays in sync
     });
   } catch (err: any) {
+    if (err.statusCode === 401 || err.code === 'SESSION_EXPIRED' || err.code === 'INVALID_TOKEN') {
+      res.clearCookie(`supporthub_tkt_${req.params.reference.trim()}`, { path: '/' });
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: err.code || 'SESSION_EXPIRED',
+          message: err.message || 'Your 3-day verification session has expired. Please verify your email again.',
+        },
+      });
+    }
     next(err);
   }
 }
@@ -109,7 +162,11 @@ export async function getTicketForCustomerHandler(req: Request, res: Response, n
 export async function addCustomerReplyHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const { reference } = req.params;
-    const token = (req.body.token as string) || (req.headers['x-customer-token'] as string);
+    const cookieToken = req.cookies?.[`supporthub_tkt_${reference.trim()}`];
+    const token =
+      (req.body.token as string) ||
+      (req.headers['x-customer-token'] as string) ||
+      cookieToken;
     const { message } = z.object({ message: z.string().min(1, 'Message cannot be empty') }).parse(req.body);
     const files = req.files as Express.Multer.File[] | undefined;
 
@@ -127,6 +184,16 @@ export async function addCustomerReplyHandler(req: Request, res: Response, next:
       data: reply,
     });
   } catch (err: any) {
+    if (err.statusCode === 401 || err.code === 'SESSION_EXPIRED' || err.code === 'INVALID_TOKEN') {
+      res.clearCookie(`supporthub_tkt_${req.params.reference.trim()}`, { path: '/' });
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: err.code || 'SESSION_EXPIRED',
+          message: err.message || 'Your 3-day verification session has expired. Please verify your email again.',
+        },
+      });
+    }
     next(err);
   }
 }
