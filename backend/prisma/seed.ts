@@ -63,35 +63,31 @@ async function main() {
   });
   console.log('✅ Email providers seeded');
 
-  // 3. Primary Project (SupportHub)
-  const primaryProject = await prisma.project.upsert({
-    where: { slug: 'supporthub' },
-    update: {
-      name: 'SupportHub',
-      domain: 'support.subhanh.com',
-      supportEmail: 'support@subhan.tech',
-      emailProviderId: 'smtp-gmail-provider',
-      isDefault: true,
-      enabled: true,
-    },
-    create: {
-      id: 'proj-supporthub-main',
-      name: 'SupportHub',
-      slug: 'supporthub',
-      description: 'Primary platform support hub for subhanh.com services and inquiries',
-      domain: 'support.subhanh.com',
-      supportEmail: 'support@subhan.tech',
-      publicKey: 'pk_live_supporthub_primary_9021',
-      apiSecret: 'sk_live_supporthub_secret_key_8842',
-      brandingColor: '#10b981',
-      categories: 'General Support,Technical Issue,Billing & Account,Bug Report,Feature Request',
-      notificationEmails: JSON.stringify(['setupg98@gmail.com', 'admin@lootops.me']),
-      isDefault: true,
-      enabled: true,
-      emailProviderId: 'smtp-gmail-provider',
-    },
-  });
-  console.log('✅ Projects seeded (single primary project: SupportHub)');
+  // 3. Primary Project (only seed if no projects exist)
+  const existingProjectCount = await prisma.project.count();
+  if (existingProjectCount === 0) {
+    await prisma.project.create({
+      data: {
+        id: 'proj-supporthub-main',
+        name: 'All Others',
+        slug: 'allothers',
+        description: 'General inquiry and support channel',
+        domain: 'support.subhanh.com',
+        supportEmail: 'support@subhan.tech',
+        publicKey: 'pk_live_allothers_primary_9021',
+        apiSecret: 'sk_live_allothers_secret_key_8842',
+        brandingColor: '#10b981',
+        categories: 'General Support,Technical Issue,Billing & Account,Bug Report',
+        notificationEmails: JSON.stringify(['setupg98@gmail.com']),
+        isDefault: true,
+        enabled: true,
+        emailProviderId: 'smtp-gmail-provider',
+      },
+    });
+    console.log('✅ Default project seeded');
+  } else {
+    console.log('✅ Projects already configured (skipped SupportHub recreation)');
+  }
 
   // 4. External Admin Mappings (Authorized LootOps Users Only)
   await prisma.externalAdminMapping.upsert({
