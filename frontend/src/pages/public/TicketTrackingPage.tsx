@@ -403,7 +403,7 @@ export function TicketTrackingPage() {
                         </span>
                         {s.subject && (
                           <span className="text-[11px] text-slate-500 ml-2 truncate">
-                            — {s.subject}
+                            - {s.subject}
                           </span>
                         )}
                       </div>

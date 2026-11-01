@@ -148,7 +148,7 @@ async function main() {
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'agent_name', 'message', 'ticket_url', 'company_name']),
       bodyHtml: `<p style="margin:0 0 16px;font-size:15px;color:#1e293b;">Hi {{customer_name}},</p><div style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#1e293b;white-space:pre-wrap;">{{message}}</div><p style="margin:20px 0 0;"><a href="{{ticket_url}}" style="display:inline-block;background-color:#059669;color:#ffffff;padding:9px 18px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;">View Conversation</a></p><p style="margin:24px 0 0;font-size:14px;color:#64748b;line-height:1.5;">&mdash; {{agent_name}}<br>{{company_name}} Support</p>`,
-      bodyText: `Hi {{customer_name}},\n\n{{message}}\n\nView conversation: {{ticket_url}}\n\n— {{agent_name}}\n{{company_name}} Support`,
+      bodyText: `Hi {{customer_name}},\n\n{{message}}\n\nView conversation: {{ticket_url}}\n\n- {{agent_name}}\n{{company_name}} Support`,
     },
     {
       eventKey: 'customer_reply_notification',
@@ -220,7 +220,7 @@ async function main() {
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'message', 'company_name']),
       bodyHtml: `<p style="margin:0 0 16px;font-size:15px;color:#1e293b;">Hello {{customer_name}},</p><div style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#1e293b;white-space:pre-wrap;">{{message}}</div><p style="margin:24px 0 0;font-size:14px;color:#64748b;line-height:1.5;">&mdash; {{company_name}} Support</p>`,
-      bodyText: `Hello {{customer_name}},\n\n{{message}}\n\n— {{company_name}} Support`,
+      bodyText: `Hello {{customer_name}},\n\n{{message}}\n\n- {{company_name}} Support`,
     },
   ];
 
