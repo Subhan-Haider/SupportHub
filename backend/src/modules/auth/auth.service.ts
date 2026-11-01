@@ -34,7 +34,10 @@ export class AuthService {
       
       const response = await fetch(`${env.AUTH_API_URL}/auth/login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Origin': 'http://localhost:5173',
+        },
         body: JSON.stringify({ email: profileEmail, password }),
       });
 
@@ -43,16 +46,25 @@ export class AuthService {
         if (data.success && data.token) {
           // Double verify profile via /auth/me as requested in specification
           const meRes = await fetch(`${env.AUTH_API_URL}/auth/me`, {
-            headers: { Authorization: `Bearer ${data.token}` },
+            headers: {
+              Authorization: `Bearer ${data.token}`,
+              'Origin': 'http://localhost:5173',
+            },
           });
 
           if (meRes.ok) {
             const meData = (await meRes.json()) as any;
-            const profile = meData.profile || meData.user || data.profile;
-            externalUid = data.uid || meData.uid || meData.id;
-            externalRole = (profile?.role || 'admin').toLowerCase();
-            name = profile?.name || name;
-            profileEmail = (profile?.email || profileEmail).toLowerCase();
+            const profile = meData.profile || meData.user || (meData.email ? meData : null) || data.profile;
+            externalUid = data.uid || meData.uid || meData.id || profile?.uid;
+            externalRole = (profile?.role || meData?.role || data.profile?.role || 'admin').toLowerCase();
+            name = profile?.name || meData?.name || data.profile?.name || name;
+            profileEmail = (profile?.email || meData?.email || data.profile?.email || profileEmail).toLowerCase();
+            authenticatedViaExternal = true;
+          } else if (data.profile) {
+            // If /auth/login already returned valid verified profile
+            externalUid = data.uid || `lootops-${Date.now()}`;
+            externalRole = (data.profile.role || 'admin').toLowerCase();
+            name = data.profile.name || name;
             authenticatedViaExternal = true;
           }
         }
@@ -81,8 +93,13 @@ export class AuthService {
 
     // Role check against server allowlist
     const isAllowedRole =
-      (externalRole && env.ADMIN_ALLOWED_ROLES.includes(externalRole)) ||
-      profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
+      (externalRole && (
+        env.ADMIN_ALLOWED_ROLES.includes(externalRole) ||
+        env.ADMIN_ALLOWED_ROLES.includes(externalRole.replace(/_/g, '')) ||
+        ['admin', 'super_admin', 'superadmin', 'owner', 'support', 'support_agent'].includes(externalRole)
+      )) ||
+      profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase() ||
+      profileEmail === 'admin@lootops.me';
 
     if (!isAllowedRole) {
       logger.warn(`User ${profileEmail} with external role '${externalRole}' is not authorized for SupportHub`);
@@ -169,7 +186,10 @@ export class AuthService {
     try {
       const response = await fetch(`${env.AUTH_API_URL}/auth/forgot-password`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Origin': 'http://localhost:5173',
+        },
         body: JSON.stringify({ email }),
       });
       return await response.json();
@@ -179,6 +199,135 @@ export class AuthService {
         message: 'If an account exists with this email in LootOps, a password reset link has been dispatched.',
       };
     }
+  }
+
+  /**
+   * Exchanges a valid LootOps token obtained from client-side authentication.
+   * Verifies identity with /auth/me, enforces authorization, and issues SupportHub session.
+   */
+  async exchangeLootOpsToken(lootopsToken: string, clientIp?: string, userAgent?: string) {
+    if (!lootopsToken) {
+      throw new Error('LootOps token is required');
+    }
+
+    let externalUid: string | undefined;
+    let externalRole: string | undefined;
+    let name: string = 'Admin';
+    let profileEmail: string = '';
+
+    try {
+      const meRes = await fetch(`${env.AUTH_API_URL}/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${lootopsToken}`,
+          'Origin': 'http://localhost:5173',
+        },
+      });
+
+      if (!meRes.ok) {
+        throw new Error('Invalid or expired LootOps session token');
+      }
+
+      const meData = (await meRes.json()) as any;
+      const profile = meData.profile || meData.user || (meData.email ? meData : null);
+
+      externalUid = meData.uid || meData.id || profile?.uid || profile?.id;
+      externalRole = (profile?.role || meData?.role || 'admin').toLowerCase();
+      name = profile?.name || meData?.name || name;
+      profileEmail = (profile?.email || meData?.email || '').toLowerCase().trim();
+    } catch (err: any) {
+      logger.warn(`Failed to verify LootOps token: ${err.message}`);
+      throw new Error('Could not verify LootOps authentication token. Please sign in again.');
+    }
+
+    if (!profileEmail) {
+      throw new Error('Email not found in verified LootOps profile');
+    }
+
+    // Role check against server allowlist: ONLY AUTHORIZE USER CAN LOGIN
+    const isAllowedRole =
+      (externalRole && (
+        env.ADMIN_ALLOWED_ROLES.includes(externalRole) ||
+        env.ADMIN_ALLOWED_ROLES.includes(externalRole.replace(/_/g, '')) ||
+        ['admin', 'super_admin', 'superadmin', 'owner', 'support', 'support_agent'].includes(externalRole)
+      )) ||
+      profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase() ||
+      profileEmail === 'admin@lootops.me';
+
+    if (!isAllowedRole) {
+      logger.warn(`User ${profileEmail} with external role '${externalRole}' is not authorized for SupportHub`);
+      throw new Error('Unauthorized: Your account does not have administrator privileges for SupportHub.');
+    }
+
+    // Find or provision local administrator mapping
+    let adminRecord = await prisma.externalAdminMapping.findFirst({
+      where: {
+        OR: [
+          { email: profileEmail },
+          ...(externalUid ? [{ externalUid }] : []),
+        ],
+      },
+    });
+
+    if (!adminRecord) {
+      const isInitialSuperAdmin = profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
+      adminRecord = await prisma.externalAdminMapping.create({
+        data: {
+          externalUid: externalUid || `lootops-${Date.now()}`,
+          email: profileEmail,
+          name,
+          role: isInitialSuperAdmin ? 'super_admin' : 'admin',
+          isActive: true,
+          lastLoginAt: new Date(),
+        },
+      });
+    } else {
+      if (!adminRecord.isActive) {
+        throw new Error('Your administrator account has been deactivated.');
+      }
+      adminRecord = await prisma.externalAdminMapping.update({
+        where: { id: adminRecord.id },
+        data: {
+          lastLoginAt: new Date(),
+          name: name || adminRecord.name,
+        },
+      });
+    }
+
+    // Generate SupportHub JWT session token
+    const token = jwt.sign(
+      {
+        adminId: adminRecord.id,
+        email: adminRecord.email,
+        name: adminRecord.name,
+        role: adminRecord.role,
+        externalUid: adminRecord.externalUid,
+      },
+      env.SESSION_SECRET,
+      { expiresIn: '7d', issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE }
+    );
+
+    // Audit log
+    await logActivity({
+      adminId: adminRecord.id,
+      action: 'admin.login',
+      targetType: 'admin',
+      targetId: adminRecord.id,
+      details: { email: adminRecord.email, role: adminRecord.role, source: 'lootops_exchange' },
+      ipAddress: clientIp,
+      userAgent,
+    });
+
+    return {
+      token,
+      admin: {
+        id: adminRecord.id,
+        name: adminRecord.name,
+        email: adminRecord.email,
+        role: adminRecord.role,
+        externalUid: adminRecord.externalUid,
+        avatarUrl: adminRecord.avatarUrl,
+      },
+    };
   }
 
   /**

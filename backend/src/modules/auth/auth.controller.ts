@@ -43,6 +43,38 @@ export async function loginHandler(req: Request, res: Response, next: NextFuncti
   }
 }
 
+export async function exchangeHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { token } = z.object({ token: z.string().min(10, 'Token is required') }).parse(req.body);
+    const clientIp = req.ip || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+
+    const result = await authService.exchangeLootOpsToken(token, clientIp, userAgent);
+
+    // Set secure HttpOnly cookie
+    res.cookie('supporthub_token', result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    return res.json({
+      success: true,
+      token: result.token,
+      admin: result.admin,
+    });
+  } catch (err: any) {
+    return res.status(403).json({
+      success: false,
+      error: {
+        code: 'AUTHORIZATION_DENIED',
+        message: err.message || 'Access denied',
+      },
+    });
+  }
+}
+
 export async function forgotPasswordHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const { email } = forgotPasswordSchema.parse(req.body);

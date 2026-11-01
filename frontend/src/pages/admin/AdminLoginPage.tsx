@@ -18,7 +18,7 @@ import {
 export function AdminLoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, admin } = useAuth();
+  const { login, admin, forgotPassword } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,8 +63,9 @@ export function AdminLoginPage() {
 
     try {
       setForgotLoading(true);
-      const res = await api.post('/auth/forgot-password', { email: forgotEmail.trim() });
-      setForgotSuccess(res.data.message || 'Password reset link sent to your email.');
+      setError(null);
+      const msg = await forgotPassword(forgotEmail.trim());
+      setForgotSuccess(msg || 'Password reset email sent.');
     } catch (err: any) {
       setError('Could not process password reset request.');
     } finally {
