@@ -257,9 +257,11 @@ export function ContactPage() {
       <header className="bg-[#f7f8f7] border-b border-slate-200/70 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold text-sm shadow-xs shadow-emerald-600/30 group-hover:bg-emerald-700 transition-colors">
-              S
-            </div>
+            <img
+              src="/logo.png"
+              alt="SupportHub Logo"
+              className="w-8 h-8 rounded-xl object-contain shadow-xs shadow-emerald-600/20"
+            />
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-900 tracking-tight text-base group-hover:text-emerald-700 transition-colors">
                 SupportHub

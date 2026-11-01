@@ -6,7 +6,7 @@ export function PublicFooter() {
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <div className="flex flex-wrap items-center text-sm text-slate-500" style={{ columnGap: 12, rowGap: 4 }}>
           <Link to="/" className="inline-flex items-center gap-2 font-semibold text-slate-800 transition-colors hover:text-emerald-700">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white">S</span>
+            <img src="/logo.png" alt="SupportHub Logo" className="h-7 w-7 rounded-lg object-contain" />
             SupportHub
           </Link>
           <span aria-hidden="true" className="text-slate-300">·</span>

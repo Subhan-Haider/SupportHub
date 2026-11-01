@@ -125,9 +125,7 @@ export function AdminLayout() {
         {/* Brand header */}
         <div className="h-16 px-6 border-b border-slate-100 flex items-center justify-between">
           <Link to="/admin/dashboard" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold text-base shadow-xs">
-              S
-            </div>
+            <img src="/logo.png" alt="SupportHub Logo" className="w-8 h-8 rounded-lg object-contain shadow-xs" />
             <div className="flex flex-col">
               <span className="font-bold text-slate-900 text-sm tracking-tight leading-tight">
                 SupportHub
@@ -221,7 +219,10 @@ export function AdminLayout() {
           />
           <div className="relative w-64 bg-white flex flex-col h-full shadow-xl">
             <div className="h-16 px-6 border-b border-slate-100 flex items-center justify-between">
-              <span className="font-bold text-slate-900 text-sm">SupportHub</span>
+              <div className="flex items-center gap-2">
+                <img src="/logo.png" alt="SupportHub Logo" className="w-6 h-6 rounded-md object-contain" />
+                <span className="font-bold text-slate-900 text-sm">SupportHub</span>
+              </div>
               <button
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-slate-400 p-1"
