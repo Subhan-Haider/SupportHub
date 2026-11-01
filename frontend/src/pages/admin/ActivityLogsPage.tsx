@@ -78,7 +78,7 @@ export function ActivityLogsPage() {
                     <span className="text-[10px]">{formatDate(log.createdAt)}</span>
                   </td>
                   <td className="py-3.5 px-4 max-w-xs truncate font-mono text-[11px] text-slate-500">
-                    {log.details ? JSON.stringify(log.details) : '—'}
+                    {log.details ? JSON.stringify(log.details) : '-'}
                   </td>
                 </tr>
               ))

@@ -2,7 +2,7 @@
   "name": "supporthub-root",
   "version": "1.0.0",
   "private": true,
-  "description": "SupportHub — Self-hosted Multi-Project Customer Support & Ticket Platform",
+  "description": "SupportHub - Self-hosted Multi-Project Customer Support & Ticket Platform",
   "scripts": {
     "install:all": "cd backend && npm install && cd ../frontend && npm install",
     "dev:backend": "cd backend && npm run dev",
@@ -16,8 +16,13 @@
     "db:switch:sqlite": "cd backend && npm run db:mode:sqlite",
     "db:switch:postgres": "cd backend && npm run db:mode:pg"
   },
-  "keywords": ["supporthub", "customer-support", "helpdesk", "ticketing", "multi-project"],
+  "keywords": [
+    "supporthub",
+    "customer-support",
+    "helpdesk",
+    "ticketing",
+    "multi-project"
+  ],
   "author": "Subhan H Technologies",
   "license": "UNLICENSED"
 }
-

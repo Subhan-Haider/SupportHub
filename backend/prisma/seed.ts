@@ -161,7 +161,7 @@ async function main() {
     {
       eventKey: 'customer_ticket_confirmation',
       name: 'Customer Ticket Confirmation',
-      subject: 'We received your support request — {{ticket_id}}',
+      subject: 'We received your support request - {{ticket_id}}',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'ticket_subject', 'company_name', 'ticket_url', 'message']),
       bodyHtml: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b;">
@@ -187,7 +187,7 @@ async function main() {
     {
       eventKey: 'admin_ticket_notification',
       name: 'Admin Ticket Notification',
-      subject: 'New Support Request — {{ticket_id}}',
+      subject: 'New Support Request - {{ticket_id}}',
       theme: 'modern_business',
       variables: JSON.stringify(['customer_name', 'customer_email', 'ticket_id', 'ticket_subject', 'ticket_priority', 'project_name', 'message', 'ticket_url']),
       bodyHtml: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b;">
@@ -208,12 +208,12 @@ async function main() {
     </div>
   </div>
 </div>`,
-      bodyText: `New Support Request — {{ticket_id}}\nProject: {{project_name}}\nCustomer: {{customer_name}} <{{customer_email}}>\nSubject: {{ticket_subject}}\nPriority: {{ticket_priority}}\n\nMessage:\n{{message}}\n\nOpen in Dashboard: {{ticket_url}}`,
+      bodyText: `New Support Request - {{ticket_id}}\nProject: {{project_name}}\nCustomer: {{customer_name}} <{{customer_email}}>\nSubject: {{ticket_subject}}\nPriority: {{ticket_priority}}\n\nMessage:\n{{message}}\n\nOpen in Dashboard: {{ticket_url}}`,
     },
     {
       eventKey: 'admin_reply',
       name: 'Administrator Reply',
-      subject: 'Update on your support request — {{ticket_id}}',
+      subject: 'Update on your support request - {{ticket_id}}',
       theme: 'minimal_light',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'agent_name', 'message', 'ticket_url', 'company_name']),
       bodyHtml: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b;">
@@ -233,7 +233,7 @@ async function main() {
     {
       eventKey: 'customer_reply_notification',
       name: 'Customer Reply Notification',
-      subject: 'Customer replied to {{ticket_id}} — {{ticket_subject}}',
+      subject: 'Customer replied to {{ticket_id}} - {{ticket_subject}}',
       theme: 'modern_business',
       variables: JSON.stringify(['customer_name', 'ticket_id', 'ticket_subject', 'message', 'ticket_url']),
       bodyHtml: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b;">

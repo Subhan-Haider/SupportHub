@@ -1,4 +1,4 @@
-# SupportHub — Production Self-Hosted Customer Support & Ticket Platform
+# SupportHub - Production Self-Hosted Customer Support & Ticket Platform
 
 Hosted at: **[https://support.subhanh.com](https://support.subhanh.com)**
 
@@ -40,28 +40,28 @@ flowchart TD
 ## 2. Application Routes
 
 ### Public Routes
-- `/` — Centered, professional "Get in Touch" contact form with optional file attachments (drag & drop), honeypot spam protection, and rate limiting.
-- `/success` — Confirmation screen with unique ticket reference (e.g. `TKT-20261031-0001`).
-- `/ticket/:reference` — Secure customer ticket tracking and conversation portal (requires 6-digit email OTP verification; internal staff notes are strictly hidden).
-- `/privacy` — Privacy policy.
-- `/terms` — Terms of service.
+- `/` - Centered, professional "Get in Touch" contact form with optional file attachments (drag & drop), honeypot spam protection, and rate limiting.
+- `/success` - Confirmation screen with unique ticket reference (e.g. `TKT-20261031-0001`).
+- `/ticket/:reference` - Secure customer ticket tracking and conversation portal (requires 6-digit email OTP verification; internal staff notes are strictly hidden).
+- `/privacy` - Privacy policy.
+- `/terms` - Terms of service.
 
 ### Admin Dashboard Routes
-- `/admin` — Professional administrator login (authenticates against `server.lootops.me`).
-- `/admin/dashboard` — SaaS analytics dashboard with real KPI metrics, volume trends, SLA response times, and recent activity.
-- `/admin/tickets` — Complete ticket management table with search, status/priority/project filters, sorting, bulk actions, and CSV export.
-- `/admin/tickets/:id` — Conversation thread, customer details, public reply editor (sends real email), internal private notes, tag manager.
-- `/admin/inbox` — Two-panel dedicated support inbox.
-- `/admin/customers` — Customer directory with ticket histories, customer notes, address blocking, and CSV export.
-- `/admin/projects` — Multi-project manager (create projects, rotate publishable keys `pk_...` and secrets `sk_...`).
-- `/admin/email-templates` — Email template manager with 11 event templates and 4 visual themes (Minimal Light, Modern Business, Premium Dark, Corporate Blue).
-- `/admin/email-providers` — Add/edit SMTP, Gmail, Resend, SendGrid, and SES adapters with live test connection and delivery logs.
-- `/admin/automation` — Automated routing, auto-tagging, priority escalation, and reminder rules.
-- `/admin/team` — Staff member role and external LootOps UID mapping.
-- `/admin/analytics` — Deep calculated analytics, agent performance breakdown, and reports.
-- `/admin/activity` — Immutable administrator audit logs.
-- `/admin/api` — Interactive REST API documentation and copyable code snippets for React, HTML, Android Kotlin, and cURL.
-- `/admin/settings` — System-wide platform settings, upload limits, and spam protection thresholds.
+- `/admin` - Professional administrator login (authenticates against `server.lootops.me`).
+- `/admin/dashboard` - SaaS analytics dashboard with real KPI metrics, volume trends, SLA response times, and recent activity.
+- `/admin/tickets` - Complete ticket management table with search, status/priority/project filters, sorting, bulk actions, and CSV export.
+- `/admin/tickets/:id` - Conversation thread, customer details, public reply editor (sends real email), internal private notes, tag manager.
+- `/admin/inbox` - Two-panel dedicated support inbox.
+- `/admin/customers` - Customer directory with ticket histories, customer notes, address blocking, and CSV export.
+- `/admin/projects` - Multi-project manager (create projects, rotate publishable keys `pk_...` and secrets `sk_...`).
+- `/admin/email-templates` - Email template manager with 11 event templates and 4 visual themes (Minimal Light, Modern Business, Premium Dark, Corporate Blue).
+- `/admin/email-providers` - Add/edit SMTP, Gmail, Resend, SendGrid, and SES adapters with live test connection and delivery logs.
+- `/admin/automation` - Automated routing, auto-tagging, priority escalation, and reminder rules.
+- `/admin/team` - Staff member role and external LootOps UID mapping.
+- `/admin/analytics` - Deep calculated analytics, agent performance breakdown, and reports.
+- `/admin/activity` - Immutable administrator audit logs.
+- `/admin/api` - Interactive REST API documentation and copyable code snippets for React, HTML, Android Kotlin, and cURL.
+- `/admin/settings` - System-wide platform settings, upload limits, and spam protection thresholds.
 
 ---
 

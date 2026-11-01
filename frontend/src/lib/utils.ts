@@ -6,9 +6,9 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatDate(dateString?: string | Date | null): string {
-  if (!dateString) return '—';
+  if (!dateString) return '-';
   const date = new Date(dateString);
-  if (isNaN(date.getTime())) return '—';
+  if (isNaN(date.getTime())) return '-';
 
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -21,7 +21,7 @@ export function formatDate(dateString?: string | Date | null): string {
 }
 
 export function formatRelativeTime(dateString?: string | Date | null): string {
-  if (!dateString) return '—';
+  if (!dateString) return '-';
   const date = new Date(dateString);
   const now = new Date();
   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);

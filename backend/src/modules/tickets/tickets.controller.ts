@@ -7,10 +7,14 @@ const createTicketSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
   email: z.string().email('Please enter a valid email address'),
   subject: z.string().min(3, 'Subject must be at least 3 characters').max(200),
-  description: z.string().min(10, 'Message must be at least 10 characters').max(10000),
+  description: z.string().min(10, 'Message must be at least 10 characters').max(10000).optional(),
+  message: z.string().min(10, 'Message must be at least 10 characters').max(10000).optional(),
   category: z.string().optional(),
   priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(),
   projectKey: z.string().optional(),
+}).refine((data) => !!(data.description || data.message), {
+  message: 'Message must be at least 10 characters',
+  path: ['message'],
 });
 
 export async function createTicketHandler(req: Request, res: Response, next: NextFunction) {
@@ -23,11 +27,13 @@ export async function createTicketHandler(req: Request, res: Response, next: Nex
     };
 
     const validated = createTicketSchema.parse(bodyData);
+    const textContent = (validated.message || validated.description || '').trim();
     const files = req.files as Express.Multer.File[] | undefined;
     const clientIp = req.ip || req.socket.remoteAddress;
 
     const result = await ticketsService.createTicket({
       ...validated,
+      description: textContent,
       files,
     }, clientIp);
 
