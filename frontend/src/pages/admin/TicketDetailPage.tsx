@@ -65,6 +65,22 @@ export function TicketDetailPage() {
       title: '✅ Issue Resolved',
       text: `Hi ${ticket?.customer?.name ? ticket.customer.name.split(' ')[0] : 'there'},\n\nWe have investigated and resolved the issue you reported. Please verify on your end and let us know if everything is working smoothly!\n\nBest regards,\n${currentAdmin?.name || 'SupportHub Team'}`,
     },
+    {
+      title: '🧭 Troubleshooting',
+      text: `Hi ${ticket?.customer?.name ? ticket.customer.name.split(' ')[0] : 'there'},\n\nTo help us narrow this down, please try again and share the steps you took, what you expected to happen, and what happened instead. A screenshot or exact error message would also help.`,
+    },
+    {
+      title: '🔄 Progress Update',
+      text: `Hi ${ticket?.customer?.name ? ticket.customer.name.split(' ')[0] : 'there'},\n\nOur team is still looking into your request. We’ll follow up as soon as we have a confirmed update. Thank you for your patience.`,
+    },
+    {
+      title: '👀 Follow Up',
+      text: `Hi ${ticket?.customer?.name ? ticket.customer.name.split(' ')[0] : 'there'},\n\nJust checking in—are you still experiencing this issue? Reply here and we’ll be happy to continue helping.`,
+    },
+    {
+      title: '🙏 Thank You',
+      text: `Hi ${ticket?.customer?.name ? ticket.customer.name.split(' ')[0] : 'there'},\n\nThanks for sharing those details. They’re helpful, and we’ll review them as part of your support request.`,
+    },
   ];
 
   const handleInsertSnippet = (snippetText: string) => {

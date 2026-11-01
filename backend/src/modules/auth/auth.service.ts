@@ -29,6 +29,13 @@ const isAllowedAdminRole = (role?: string) => {
   return allowedRoles.includes(normalizeRole(role));
 };
 
+const mapExternalRole = (role?: string) => {
+  const normalized = normalizeRole(role || '');
+  if (normalized === 'superadmin' || normalized === 'owner') return 'super_admin';
+  if (normalized === 'admin') return 'admin';
+  return 'support_agent';
+};
+
 const getProfileAvatarUrl = (profile: any, response: any): string | undefined => {
   const avatarValue =
     profile?.avatarUrl ||
@@ -47,8 +54,6 @@ const getProfileAvatarUrl = (profile: any, response: any): string | undefined =>
     ? avatarValue
     : avatarValue?.url || avatarValue?.src || avatarValue?.href;
   if (typeof rawAvatar !== 'string' || !rawAvatar.trim()) return undefined;
-  // Strip legacy unavatar.io URLs — they return robotic placeholder images
-  if (rawAvatar.includes('unavatar.io')) return undefined;
   try {
     const avatarUrl = new URL(rawAvatar.trim(), env.AUTH_API_URL);
     return avatarUrl.protocol === 'https:' || (avatarUrl.protocol === 'http:' && env.NODE_ENV !== 'production')
@@ -130,7 +135,7 @@ export class AuthService {
       throw new Error('This LootOps account does not have an approved administrator role.');
     }
 
-    // Auto-provision or update administrator with full super_admin access
+    // Preserve SupportHub role and account status for existing team members.
     let adminRecord = await prisma.externalAdminMapping.findFirst({
       where: {
         OR: [
@@ -140,6 +145,10 @@ export class AuthService {
       },
     });
 
+    if (adminRecord && !adminRecord.isActive) {
+      throw new Error('This SupportHub administrator account is disabled. Contact a super administrator.');
+    }
+
     if (!adminRecord) {
       adminRecord = await prisma.externalAdminMapping.create({
         data: {
@@ -147,7 +156,7 @@ export class AuthService {
           email: profileEmail,
           name,
           avatarUrl: externalAvatarUrl,
-          role: 'super_admin',
+          role: mapExternalRole(externalRole),
           isActive: true,
           lastLoginAt: new Date(),
         },
@@ -159,8 +168,6 @@ export class AuthService {
           lastLoginAt: new Date(),
           name: name || adminRecord.name,
           ...(externalAvatarUrl ? { avatarUrl: externalAvatarUrl } : {}),
-          role: 'super_admin',
-          isActive: true,
         },
       });
     }
@@ -270,7 +277,7 @@ export class AuthService {
       throw new Error('This LootOps account does not have an approved administrator role.');
     }
 
-    // Auto-provision or update administrator with full super_admin access
+    // Preserve SupportHub role and account status for existing team members.
     let adminRecord = await prisma.externalAdminMapping.findFirst({
       where: {
         OR: [
@@ -280,6 +287,10 @@ export class AuthService {
       },
     });
 
+    if (adminRecord && !adminRecord.isActive) {
+      throw new Error('This SupportHub administrator account is disabled. Contact a super administrator.');
+    }
+
     if (!adminRecord) {
       adminRecord = await prisma.externalAdminMapping.create({
         data: {
@@ -287,7 +298,7 @@ export class AuthService {
           email: profileEmail,
           name,
           avatarUrl: externalAvatarUrl,
-          role: 'super_admin',
+          role: mapExternalRole(externalRole),
           isActive: true,
           lastLoginAt: new Date(),
         },
@@ -299,8 +310,6 @@ export class AuthService {
           lastLoginAt: new Date(),
           name: name || adminRecord.name,
           ...(externalAvatarUrl ? { avatarUrl: externalAvatarUrl } : {}),
-          role: 'super_admin',
-          isActive: true,
         },
       });
     }
@@ -382,11 +391,45 @@ export class AuthService {
     };
   }
 
-  async getTeamMembers() {
+  async getTeamMembers(includeInactive = false) {
     return prisma.externalAdminMapping.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true, email: true, role: true, avatarUrl: true },
+      where: includeInactive ? undefined : { isActive: true },
+      select: { id: true, name: true, email: true, role: true, avatarUrl: true, isActive: true, lastLoginAt: true },
       orderBy: { name: 'asc' },
+    });
+  }
+
+  async updateTeamMember(
+    currentAdminId: string,
+    targetAdminId: string,
+    updates: { role?: string; isActive?: boolean; avatarUrl?: string | null },
+  ) {
+    const target = await prisma.externalAdminMapping.findUnique({ where: { id: targetAdminId } });
+    if (!target) throw new Error('Team member not found');
+
+    if (target.id === currentAdminId && (updates.isActive === false || (updates.role && updates.role !== 'super_admin'))) {
+      throw new Error('You cannot disable or demote your own super administrator account.');
+    }
+
+    const losesSuperAdminAccess = target.role === 'super_admin' &&
+      ((updates.role !== undefined && updates.role !== 'super_admin') || updates.isActive === false);
+    if (losesSuperAdminAccess) {
+      const otherActiveSuperAdmins = await prisma.externalAdminMapping.count({
+        where: { id: { not: target.id }, role: 'super_admin', isActive: true },
+      });
+      if (otherActiveSuperAdmins === 0) {
+        throw new Error('At least one active super administrator must remain.');
+      }
+    }
+
+    return prisma.externalAdminMapping.update({
+      where: { id: target.id },
+      data: {
+        ...(updates.role ? { role: updates.role } : {}),
+        ...(updates.isActive !== undefined ? { isActive: updates.isActive } : {}),
+        ...(updates.avatarUrl !== undefined ? { avatarUrl: updates.avatarUrl?.trim() || null } : {}),
+      },
+      select: { id: true, name: true, email: true, role: true, avatarUrl: true, isActive: true, lastLoginAt: true },
     });
   }
 
