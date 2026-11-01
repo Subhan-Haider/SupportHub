@@ -11,7 +11,6 @@ import { TermsPage } from './pages/public/TermsPage';
 
 // Admin layout & pages
 import { AdminLayout } from './components/layout/AdminLayout';
-import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { DashboardOverviewPage } from './pages/admin/DashboardOverviewPage';
 import { TicketsPage } from './pages/admin/TicketsPage';
 import { TicketDetailPage } from './pages/admin/TicketDetailPage';
@@ -40,11 +39,9 @@ export function App() {
           <Route path="/ticket/:reference" element={<TicketTrackingPage />} />
           <Route path="/ticket/lookup" element={<TicketTrackingPage />} />
 
-          {/* Admin Login Route */}
-          <Route path="/admin" element={<AdminLoginPage />} />
-
-          {/* Admin Authenticated Dashboard Routes */}
+          {/* Admin Dashboard Routes (Direct Access - Login System Removed) */}
           <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardOverviewPage />} />
             <Route path="tickets" element={<TicketsPage />} />
             <Route path="tickets/:id" element={<TicketDetailPage />} />
