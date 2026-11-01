@@ -108,6 +108,31 @@ export async function getMeHandler(req: Request, res: Response, next: NextFuncti
   }
 }
 
+export async function updateProfileHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.admin) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      });
+    }
+
+    const { name, avatarUrl } = z.object({
+      name: z.string().min(1, 'Name cannot be empty').optional(),
+      avatarUrl: z.string().nullable().optional(),
+    }).parse(req.body);
+
+    const profile = await authService.updateProfile(req.admin.adminId, { name, avatarUrl });
+    return res.json({
+      success: true,
+      message: 'Profile updated successfully',
+      admin: profile,
+    });
+  } catch (err: any) {
+    next(err);
+  }
+}
+
 export async function logoutHandler(req: Request, res: Response) {
   res.clearCookie('supporthub_token');
   return res.json({

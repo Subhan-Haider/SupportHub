@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import {
   LayoutDashboard,
   Ticket,
@@ -23,14 +25,56 @@ import {
   Search,
   ExternalLink,
   Shield,
+  User,
+  Camera,
+  CheckCircle2,
 } from 'lucide-react';
 
 export function AdminLayout() {
-  const { admin, isLoading, logout } = useAuth();
+  const { admin, isLoading, logout, updateProfile } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editAvatarUrl, setEditAvatarUrl] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileSuccessMsg, setProfileSuccessMsg] = useState('');
+
+  const displayAvatar = admin?.avatarUrl || (admin?.email ? `https://unavatar.io/${encodeURIComponent(admin.email)}` : undefined);
+
+  React.useEffect(() => {
+    setAvatarFailed(false);
+  }, [displayAvatar]);
+
+  const handleOpenProfileModal = () => {
+    setEditName(admin?.name || '');
+    setEditAvatarUrl(admin?.avatarUrl || '');
+    setProfileSuccessMsg('');
+    setProfileModalOpen(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setIsSavingProfile(true);
+      await updateProfile({
+        name: editName.trim(),
+        avatarUrl: editAvatarUrl.trim() || null,
+      });
+      setProfileSuccessMsg('Profile updated successfully!');
+      setTimeout(() => {
+        setProfileModalOpen(false);
+        setProfileSuccessMsg('');
+      }, 1200);
+    } catch (err: any) {
+      alert(err.message || 'Failed to update profile');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   // If not logged in, redirect to login
   React.useEffect(() => {
@@ -131,30 +175,36 @@ export function AdminLayout() {
 
         {/* User profile footer */}
         <div className="p-3 border-t border-slate-100">
-          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60 flex items-center justify-between">
-            <div className="flex items-center gap-2.5 truncate">
-              {admin?.avatarUrl ? (
-                <img
-                  src={admin.avatarUrl}
-                  alt={admin.name}
-                  className="w-8 h-8 rounded-full object-cover shrink-0"
-                />
-              ) : (
-                <div className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs shrink-0">
-                  {admin?.name?.charAt(0) || 'A'}
-                </div>
-              )}
+          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60 flex items-center justify-between gap-1">
+            <button
+              onClick={handleOpenProfileModal}
+              title="Click to view & edit your profile/avatar"
+              className="flex items-center gap-2.5 truncate text-left hover:opacity-85 transition-opacity flex-1 min-w-0"
+            >
+              <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-slate-800 text-white flex items-center justify-center font-bold text-xs ring-1 ring-slate-200">
+                {displayAvatar && !avatarFailed ? (
+                  <img
+                    src={displayAvatar}
+                    alt={admin?.name || 'Admin'}
+                    className="w-full h-full object-cover"
+                    onError={() => setAvatarFailed(true)}
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  admin?.name?.charAt(0)?.toUpperCase() || 'A'
+                )}
+              </div>
               <div className="truncate">
                 <p className="text-xs font-bold text-slate-800 truncate">{admin?.name || 'Administrator'}</p>
                 <div className="flex items-center gap-1">
                   <span className="text-[10px] text-slate-400 truncate">{admin?.email}</span>
                 </div>
               </div>
-            </div>
+            </button>
             <button
               onClick={logout}
               title="Sign Out"
-              className="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition-colors"
+              className="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition-colors shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -265,6 +315,107 @@ export function AdminLayout() {
           <Outlet />
         </main>
       </div>
+
+      {/* Administrator Profile Modal */}
+      {profileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <User className="w-5 h-5 text-emerald-600" />
+                <h3 className="font-bold text-slate-900 text-base">Administrator Profile</h3>
+              </div>
+              <button
+                onClick={() => setProfileModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {profileSuccessMsg && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{profileSuccessMsg}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              {/* Avatar Preview */}
+              <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200/60">
+                <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-800 text-white flex items-center justify-center font-bold text-xl shrink-0 ring-2 ring-emerald-500/20 shadow-xs">
+                  {editAvatarUrl || displayAvatar ? (
+                    <img
+                      src={editAvatarUrl || displayAvatar}
+                      alt="Avatar Preview"
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = 'none';
+                      }}
+                    />
+                  ) : (
+                    editName?.charAt(0)?.toUpperCase() || 'A'
+                  )}
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">{admin?.name}</h4>
+                  <p className="text-[11px] text-slate-500">{admin?.email}</p>
+                  <span className="inline-block mt-1 text-[10px] font-semibold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                    {admin?.role?.replace('_', ' ')}
+                  </span>
+                </div>
+              </div>
+
+              {/* Display Name */}
+              <Input
+                label="Display Name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                required
+              />
+
+              {/* Avatar URL */}
+              <div>
+                <Input
+                  label="Custom Profile Picture URL (Optional)"
+                  placeholder="https://example.com/avatar.png"
+                  value={editAvatarUrl}
+                  onChange={(e) => setEditAvatarUrl(e.target.value)}
+                />
+                <div className="mt-1.5 flex items-center justify-between">
+                  <p className="text-[11px] text-slate-400">
+                    Leave blank to auto-sync with your Gravatar / Google account.
+                  </p>
+                  {editAvatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setEditAvatarUrl('')}
+                      className="text-[11px] text-emerald-600 hover:underline font-medium"
+                    >
+                      Use Default
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setProfileModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" isLoading={isSavingProfile}>
+                  Save Profile
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

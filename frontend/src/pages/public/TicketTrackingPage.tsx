@@ -55,6 +55,7 @@ export function TicketTrackingPage() {
   const [replyBody, setReplyBody] = useState<string>('');
   const [replyFiles, setReplyFiles] = useState<File[]>([]);
   const [isSendingReply, setIsSendingReply] = useState<boolean>(false);
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (initialRef && initialRef !== 'lookup') {
@@ -326,7 +327,7 @@ export function TicketTrackingPage() {
         )}
 
         {/* ========================================================================= */}
-        {/* STAGE 2: ENTER CODE (Optional 6-Digit Email Code Verification)            */}
+        {/* STAGE 2: ENTER CODE (Required email verification)                         */}
         {/* ========================================================================= */}
         {stage === 'enter_code' && (
           <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.28)] relative overflow-hidden">
@@ -472,13 +473,25 @@ export function TicketTrackingPage() {
                     <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-100">
                       <div className="flex items-center gap-2.5">
                         <div
-                          className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                          className={`w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold shrink-0 ${
                             isAdmin
                               ? 'bg-emerald-600 text-white'
                               : 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200'
                           }`}
                         >
-                          {isAdmin ? 'S' : msg.senderName?.trim()?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />}
+                          {msg.senderEmail && !failedAvatars[msg.id] ? (
+                            <img
+                              src={`https://unavatar.io/${encodeURIComponent(msg.senderEmail)}`}
+                              alt={msg.senderName}
+                              className="h-full w-full object-cover"
+                              onError={() => setFailedAvatars((prev) => ({ ...prev, [msg.id]: true }))}
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : isAdmin ? (
+                            msg.senderName?.trim()?.charAt(0)?.toUpperCase() || 'S'
+                          ) : (
+                            msg.senderName?.trim()?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />
+                          )}
                         </div>
                         <div>
                           <span className="font-bold text-xs text-slate-900">

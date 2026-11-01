@@ -13,6 +13,8 @@ export interface LootOpsAuthResponse {
     name: string;
     email: string;
     role: string;
+    avatar?: string;
+    avatarUrl?: string;
   };
 }
 
@@ -27,6 +29,34 @@ const isAllowedAdminRole = (role?: string) => {
   return allowedRoles.includes(normalizeRole(role));
 };
 
+const getProfileAvatarUrl = (profile: any, response: any): string | undefined => {
+  const avatarValue =
+    profile?.avatarUrl ||
+    profile?.avatar_url ||
+    profile?.avatar ||
+    profile?.picture ||
+    profile?.photoUrl ||
+    profile?.photoURL ||
+    profile?.metadata?.avatarUrl ||
+    profile?.metadata?.avatar ||
+    response?.avatarUrl ||
+    response?.avatar_url ||
+    response?.avatar ||
+    response?.picture;
+  const rawAvatar = typeof avatarValue === 'string'
+    ? avatarValue
+    : avatarValue?.url || avatarValue?.src || avatarValue?.href;
+  if (typeof rawAvatar !== 'string' || !rawAvatar.trim()) return undefined;
+  try {
+    const avatarUrl = new URL(rawAvatar.trim(), env.AUTH_API_URL);
+    return avatarUrl.protocol === 'https:' || (avatarUrl.protocol === 'http:' && env.NODE_ENV !== 'production')
+      ? avatarUrl.toString()
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export class AuthService {
   /**
    * Authenticates administrator using existing LootOps authentication service
@@ -35,6 +65,7 @@ export class AuthService {
   async login(email: string, password: string, clientIp?: string, userAgent?: string) {
     let externalUid: string | undefined;
     let externalRole: string | undefined;
+    let externalAvatarUrl: string | undefined;
     let name: string = email.split('@')[0];
     let profileEmail: string = email.toLowerCase().trim();
 
@@ -67,6 +98,7 @@ export class AuthService {
             const profile = meData.profile || meData.user || (meData.email ? meData : null);
             externalUid = data.uid || meData.uid || meData.id || profile?.uid;
             externalRole = (profile?.role || meData?.role || '').toLowerCase();
+            externalAvatarUrl = getProfileAvatarUrl(profile, meData);
             const verifiedEmail = (profile?.email || meData?.email || '').trim().toLowerCase();
             if (verifiedEmail) {
               profileEmail = verifiedEmail;
@@ -112,6 +144,7 @@ export class AuthService {
           externalUid: externalUid || `lootops-${Date.now()}`,
           email: profileEmail,
           name,
+          avatarUrl: externalAvatarUrl,
           role: 'super_admin',
           isActive: true,
           lastLoginAt: new Date(),
@@ -123,6 +156,7 @@ export class AuthService {
         data: {
           lastLoginAt: new Date(),
           name: name || adminRecord.name,
+          ...(externalAvatarUrl ? { avatarUrl: externalAvatarUrl } : {}),
           role: 'super_admin',
           isActive: true,
         },
@@ -162,7 +196,7 @@ export class AuthService {
         email: adminRecord.email,
         role: adminRecord.role,
         externalUid: adminRecord.externalUid,
-        avatarUrl: adminRecord.avatarUrl,
+        avatarUrl: adminRecord.avatarUrl || (adminRecord.email ? `https://unavatar.io/${encodeURIComponent(adminRecord.email)}` : null),
       },
     };
   }
@@ -200,6 +234,7 @@ export class AuthService {
 
     let externalUid: string | undefined;
     let externalRole: string | undefined;
+    let externalAvatarUrl: string | undefined;
     let name: string = 'Admin';
     let profileEmail: string = '';
 
@@ -221,6 +256,7 @@ export class AuthService {
     const profile = meData.profile || meData.user || (meData.email ? meData : null);
     externalUid = meData.uid || meData.id || profile?.uid || profile?.id;
     externalRole = (profile?.role || meData?.role || '').toLowerCase();
+    externalAvatarUrl = getProfileAvatarUrl(profile, meData);
     name = profile?.name || meData?.name || name;
     profileEmail = (profile?.email || meData?.email || '').toLowerCase().trim();
 
@@ -248,6 +284,7 @@ export class AuthService {
           externalUid: externalUid || `lootops-${Date.now()}`,
           email: profileEmail,
           name,
+          avatarUrl: externalAvatarUrl,
           role: 'super_admin',
           isActive: true,
           lastLoginAt: new Date(),
@@ -259,6 +296,7 @@ export class AuthService {
         data: {
           lastLoginAt: new Date(),
           name: name || adminRecord.name,
+          ...(externalAvatarUrl ? { avatarUrl: externalAvatarUrl } : {}),
           role: 'super_admin',
           isActive: true,
         },
@@ -298,7 +336,7 @@ export class AuthService {
         email: adminRecord.email,
         role: adminRecord.role,
         externalUid: adminRecord.externalUid,
-        avatarUrl: adminRecord.avatarUrl,
+        avatarUrl: adminRecord.avatarUrl || (adminRecord.email ? `https://unavatar.io/${encodeURIComponent(adminRecord.email)}` : null),
       },
     };
   }
@@ -331,7 +369,7 @@ export class AuthService {
       email: admin.email,
       role: admin.role,
       externalUid: admin.externalUid,
-      avatarUrl: admin.avatarUrl,
+      avatarUrl: admin.avatarUrl || (admin.email ? `https://unavatar.io/${encodeURIComponent(admin.email)}` : null),
       permissions: admin.permissions.map((p) => p.permission),
       projects: admin.projectMembers.map((pm) => ({
         id: pm.project.id,
@@ -340,6 +378,21 @@ export class AuthService {
         role: pm.role,
       })),
     };
+  }
+
+  /**
+   * Update administrator profile details (name, avatarUrl)
+   */
+  async updateProfile(adminId: string, data: { name?: string; avatarUrl?: string | null }) {
+    await prisma.externalAdminMapping.update({
+      where: { id: adminId },
+      data: {
+        ...(data.name ? { name: data.name.trim() } : {}),
+        ...(data.avatarUrl !== undefined ? { avatarUrl: data.avatarUrl?.trim() || null } : {}),
+      },
+    });
+
+    return this.getProfile(adminId);
   }
 }
 

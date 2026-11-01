@@ -6,6 +6,7 @@ import { Textarea } from '../../components/ui/textarea';
 import { TicketStatusBadge } from '../../components/shared/TicketStatusBadge';
 import { PriorityBadge } from '../../components/shared/PriorityBadge';
 import { formatDate, formatRelativeTime, formatBytes } from '../../lib/utils';
+import { useAuth } from '../../lib/auth';
 import {
   ArrowLeft,
   Send,
@@ -28,11 +29,13 @@ import {
 export function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { admin: currentAdmin } = useAuth();
 
   const [ticket, setTicket] = useState<any>(null);
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [failedMessageAvatars, setFailedMessageAvatars] = useState<Record<string, boolean>>({});
 
   // Tabs for Composer: 'reply' (public email to customer) | 'note' (private internal note)
   const [composerMode, setComposerMode] = useState<'reply' | 'note'>('reply');
@@ -253,6 +256,16 @@ export function TicketDetailPage() {
             {ticket.messages?.map((msg: any) => {
               const isAdmin = msg.senderType === 'admin';
               const isInternal = msg.isInternal;
+              const isCurrentAdminMessage =
+                msg.senderEmail?.trim().toLowerCase() === currentAdmin?.email?.trim().toLowerCase();
+              const adminAvatarUrl = isAdmin && !isInternal
+                ? msg.admin?.avatarUrl ||
+                  (isCurrentAdminMessage ? currentAdmin?.avatarUrl : undefined) ||
+                  (msg.senderEmail ? `https://unavatar.io/${encodeURIComponent(msg.senderEmail)}` : undefined)
+                : undefined;
+              const customerAvatarUrl = !isAdmin && !isInternal
+                ? (msg.senderEmail ? `https://unavatar.io/${encodeURIComponent(msg.senderEmail)}` : undefined)
+                : undefined;
 
               return (
                 <div
@@ -268,7 +281,7 @@ export function TicketDetailPage() {
                   <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                        className={`w-8 h-8 rounded-full overflow-hidden shrink-0 flex items-center justify-center text-xs font-bold ${
                           isInternal
                             ? 'bg-amber-600 text-white'
                             : isAdmin
@@ -276,7 +289,33 @@ export function TicketDetailPage() {
                             : 'bg-slate-200 text-slate-700'
                         }`}
                       >
-                        {isInternal ? <Lock className="w-3.5 h-3.5" /> : isAdmin ? 'A' : <User className="w-3.5 h-3.5" />}
+                        {adminAvatarUrl && !failedMessageAvatars[msg.id] ? (
+                          <img
+                            src={adminAvatarUrl}
+                            alt={`${msg.senderName || 'Admin'} profile`}
+                            className="h-full w-full object-cover"
+                            onError={() =>
+                              setFailedMessageAvatars((current) => ({ ...current, [msg.id]: true }))
+                            }
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : customerAvatarUrl && !failedMessageAvatars[msg.id] ? (
+                          <img
+                            src={customerAvatarUrl}
+                            alt={`${msg.senderName || 'Customer'} profile`}
+                            className="h-full w-full object-cover"
+                            onError={() =>
+                              setFailedMessageAvatars((current) => ({ ...current, [msg.id]: true }))
+                            }
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : isInternal ? (
+                          <Lock className="w-3.5 h-3.5" />
+                        ) : isAdmin ? (
+                          (msg.senderName?.trim()?.[0] || 'A').toUpperCase()
+                        ) : (
+                          <User className="w-3.5 h-3.5" />
+                        )}
                       </div>
                       <div>
                         <div className="flex items-center gap-2">

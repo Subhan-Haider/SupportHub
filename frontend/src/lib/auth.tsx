@@ -20,6 +20,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<string>;
   refreshProfile: () => Promise<void>;
+  updateProfile: (data: { name?: string; avatarUrl?: string | null }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -30,9 +31,23 @@ const clearAdminSession = () => {
   localStorage.removeItem('supporthub_admin');
 };
 
+const normalizeAdminUser = (adminUser: AdminUser): AdminUser => {
+  return {
+    ...adminUser,
+    avatarUrl: adminUser.avatarUrl || (adminUser.email ? `https://unavatar.io/${encodeURIComponent(adminUser.email)}` : undefined),
+  };
+};
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [admin, setAdmin] = useState<AdminUser | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [admin, setAdmin] = useState<AdminUser | null>(() => {
+    try {
+      const saved = localStorage.getItem('supporthub_admin');
+      return saved ? normalizeAdminUser(JSON.parse(saved)) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('supporthub_token'));
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshProfile = async () => {
@@ -50,9 +65,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!res.data.success || !res.data.admin) {
         throw new Error('Unable to verify your admin account. Please sign in again.');
       }
-      setAdmin(res.data.admin);
+      const normalized = normalizeAdminUser(res.data.admin);
+      setAdmin(normalized);
       setToken(savedToken);
-      localStorage.setItem('supporthub_admin', JSON.stringify(res.data.admin));
+      localStorage.setItem('supporthub_admin', JSON.stringify(normalized));
     } catch {
       clearAdminSession();
       setAdmin(null);
@@ -72,11 +88,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error('Sign in failed. Check your credentials and try again.');
     }
 
+    const normalized = normalizeAdminUser(res.data.admin);
     setToken(res.data.token);
-    setAdmin(res.data.admin);
+    setAdmin(normalized);
     localStorage.removeItem('token');
     localStorage.setItem('supporthub_token', res.data.token);
-    localStorage.setItem('supporthub_admin', JSON.stringify(res.data.admin));
+    localStorage.setItem('supporthub_admin', JSON.stringify(normalized));
+  };
+
+  const updateProfile = async (data: { name?: string; avatarUrl?: string | null }) => {
+    const res = await api.patch('/auth/profile', data);
+    if (res.data.success && res.data.admin) {
+      const normalized = normalizeAdminUser(res.data.admin);
+      setAdmin(normalized);
+      localStorage.setItem('supporthub_admin', JSON.stringify(normalized));
+    }
   };
 
   const forgotPassword = async (email: string): Promise<string> => {
@@ -96,7 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ admin, token, isLoading, login, logout, forgotPassword, refreshProfile }}>
+    <AuthContext.Provider value={{ admin, token, isLoading, login, logout, forgotPassword, refreshProfile, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

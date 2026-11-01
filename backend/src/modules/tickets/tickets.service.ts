@@ -210,11 +210,11 @@ export class TicketsService {
     }
 
     // Generate 6-digit code and token
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = crypto.randomInt(100000, 1000000).toString();
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 mins
 
-    await prisma.customerVerification.create({
+    const verification = await prisma.customerVerification.create({
       data: {
         customerId: ticket.customerId,
         ticketId: ticket.id,
@@ -225,7 +225,7 @@ export class TicketsService {
     });
 
     // Send code to customer email
-    await emailService.sendTemplateEmail({
+    const delivery = await emailService.sendTemplateEmail({
       eventKey: 'email_verification',
       recipient: cleanEmail,
       variables: {
@@ -236,6 +236,11 @@ export class TicketsService {
       projectId: ticket.projectId,
       ticketId: ticket.id,
     });
+
+    if (!delivery.success) {
+      await prisma.customerVerification.delete({ where: { id: verification.id } });
+      throw new Error('We could not send your verification code. Please try again later.');
+    }
 
     return { success: true, message: `Verification code sent to ${cleanEmail}.` };
   }
@@ -502,7 +507,42 @@ export class TicketsService {
       throw new Error('Ticket not found');
     }
 
-    return ticket;
+    // Older replies may have a sender email but no adminId relation. Resolve
+    // those senders by email so their current profile photo can still render.
+    const unlinkedAdminEmails = [...new Set(
+      ticket.messages
+        .filter((message) => message.senderType === 'admin' && !message.admin && message.senderEmail)
+        .map((message) => message.senderEmail!.trim().toLowerCase()),
+    )];
+    const unlinkedAdmins = unlinkedAdminEmails.length
+      ? await prisma.externalAdminMapping.findMany({
+          where: { email: { in: unlinkedAdminEmails } },
+          select: { id: true, name: true, email: true, avatarUrl: true },
+        })
+      : [];
+    const adminsByEmail = new Map(unlinkedAdmins.map((admin) => [admin.email.toLowerCase(), admin]));
+
+    return {
+      ...ticket,
+      messages: ticket.messages.map((message) => {
+        const resolvedAdmin = message.admin || adminsByEmail.get(message.senderEmail?.trim().toLowerCase() || '') || null;
+        const emailForAvatar = (resolvedAdmin as any)?.email || message.senderEmail;
+        const resolvedAvatarUrl =
+          resolvedAdmin?.avatarUrl ||
+          (emailForAvatar ? `https://unavatar.io/${encodeURIComponent(emailForAvatar)}` : null);
+
+        return {
+          ...message,
+          admin: resolvedAdmin
+            ? {
+                ...resolvedAdmin,
+                avatarUrl: resolvedAvatarUrl,
+              }
+            : null,
+          avatarUrl: resolvedAvatarUrl,
+        };
+      }),
+    };
   }
 
   /**
