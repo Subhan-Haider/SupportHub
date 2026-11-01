@@ -18,6 +18,71 @@ export interface TemplateVariables {
 }
 
 /**
+ * Normalizes template variables to prevent duplicate greetings and redundant sign-offs
+ * when the message already includes them and the template also specifies them.
+ */
+export function normalizeTemplateVariables(
+  templateHtml: string,
+  templateText: string,
+  variables: TemplateVariables
+): TemplateVariables {
+  if (!variables.message || typeof variables.message !== 'string') {
+    return variables;
+  }
+
+  let cleanedMessage = variables.message.trimStart();
+
+  // 1. Greeting Deduplication:
+  // Check if template contains a greeting header targeting customer_name
+  const templateHasGreeting =
+    /(?:hi|hello|hey|dear)\s+({{\s*customer_name\s*}}|<strong>{{\s*customer_name\s*}}<\/strong>)/i.test(
+      templateHtml
+    ) ||
+    /(?:hi|hello|hey|dear)\s+{{\s*customer_name\s*}}/i.test(templateText);
+
+  if (templateHasGreeting) {
+    // Check if the message starts with a greeting like "Hi LootOps,", "Hello John,\n\n", "Hi there,\n", "Greetings,"
+    const lineGreetingRegex = /^(?:hi|hello|hey|dear|greetings)\b[^\n,]*[,!:]?\s*(\r?\n)+/i;
+    if (lineGreetingRegex.test(cleanedMessage)) {
+      cleanedMessage = cleanedMessage.replace(lineGreetingRegex, '').trimStart();
+    } else if (variables.customer_name) {
+      // Inline greeting, e.g. "Hi LootOps, our team..."
+      const escapedName = variables.customer_name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const inlineGreetingRegex = new RegExp(
+        `^(?:hi|hello|hey|dear|greetings)\\s+${escapedName}[,!:]?\\s+`,
+        'i'
+      );
+      if (inlineGreetingRegex.test(cleanedMessage)) {
+        cleanedMessage = cleanedMessage.replace(inlineGreetingRegex, '').trimStart();
+        if (cleanedMessage.length > 0) {
+          cleanedMessage = cleanedMessage.charAt(0).toUpperCase() + cleanedMessage.slice(1);
+        }
+      }
+    }
+  }
+
+  // 2. Sign-off / Signature Deduplication:
+  // Check if template already includes an agent sign-off or company footer
+  const templateHasSignOff =
+    /(?:&mdash;|—|-)\s*{{\s*agent_name\s*}}/i.test(templateHtml) ||
+    /(?:&mdash;|—|-)\s*{{\s*agent_name\s*}}/i.test(templateText) ||
+    /{{\s*company_name\s*}}\s*Support/i.test(templateHtml);
+
+  if (templateHasSignOff) {
+    // Check if message ends with a sign-off like "Best regards,\nSubhan", "Thanks,\nSupport Team", "Sincerely,\n..."
+    const trailingSignOffRegex = /(\r?\n)+(?:best regards|warm regards|kind regards|regards|thanks|thank you|sincerely|cheers|best)[,\s]*(\r?\n)+[^\n]+$/i;
+    if (trailingSignOffRegex.test(cleanedMessage)) {
+      cleanedMessage = cleanedMessage.replace(trailingSignOffRegex, '').trimEnd();
+    }
+  }
+
+  return {
+    ...variables,
+    message: cleanedMessage,
+  };
+}
+
+/**
  * Replaces {{variable}} placeholders with actual sanitized values
  */
 export function renderTemplateString(rawText: string, variables: TemplateVariables): string {

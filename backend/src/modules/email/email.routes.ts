@@ -5,7 +5,7 @@ import { encrypt, maskSecret } from '../../utils/crypto';
 import { emailService } from './email.service';
 import { authenticateAdmin, requireRole } from '../../middleware/auth';
 import { logActivity } from '../../middleware/auditLog';
-import { renderTemplateString, renderEmail } from './templates/templateEngine';
+import { renderTemplateString, renderEmail, normalizeTemplateVariables } from './templates/templateEngine';
 import { EmailThemeType } from './templates/themes';
 
 const router = Router();
@@ -352,9 +352,10 @@ router.post('/admin/templates/:id/test', authenticateAdmin, async (req: Request,
       code: '894210',
     };
 
-    const renderedSubject = renderTemplateString(template.subject, sampleVars);
-    const renderedHtml = renderEmail(template.bodyHtml, sampleVars, template.theme as EmailThemeType);
-    const renderedText = renderTemplateString(template.bodyText, sampleVars);
+    const finalVars = normalizeTemplateVariables(template.bodyHtml, template.bodyText, sampleVars);
+    const renderedSubject = renderTemplateString(template.subject, finalVars);
+    const renderedHtml = renderEmail(template.bodyHtml, finalVars, template.theme as EmailThemeType);
+    const renderedText = renderTemplateString(template.bodyText, finalVars);
 
     const { provider } = await emailService.getProviderById(id);
     const result = await provider.sendEmail({

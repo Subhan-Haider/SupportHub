@@ -6,7 +6,7 @@ import { IEmailProvider, SendEmailOptions, EmailSendResult } from './email.types
 import { MockEmailProvider } from './providers/mock.provider';
 import { SmtpEmailProvider } from './providers/smtp.provider';
 import { ResendEmailProvider, SendGridEmailProvider, SesEmailProvider } from './providers/resend.provider';
-import { renderTemplateString, renderEmail, TemplateVariables } from './templates/templateEngine';
+import { renderTemplateString, renderEmail, normalizeTemplateVariables, TemplateVariables } from './templates/templateEngine';
 import { EmailThemeType } from './templates/themes';
 
 export class EmailService {
@@ -192,13 +192,15 @@ export class EmailService {
       ...variables,
     };
 
-    const renderedSubject = renderTemplateString(template.subject, mergedVars);
-    const renderedHtml = renderEmail(template.bodyHtml, mergedVars, template.theme as EmailThemeType, {
+    const finalVars = normalizeTemplateVariables(template.bodyHtml, template.bodyText, mergedVars);
+
+    const renderedSubject = renderTemplateString(template.subject, finalVars);
+    const renderedHtml = renderEmail(template.bodyHtml, finalVars, template.theme as EmailThemeType, {
       companyName,
       brandColor,
       supportEmail,
     });
-    const renderedText = renderTemplateString(template.bodyText, mergedVars);
+    const renderedText = renderTemplateString(template.bodyText, finalVars);
 
     // Create queued log entry
     const log = await prisma.emailLog.create({
