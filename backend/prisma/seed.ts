@@ -9,7 +9,7 @@ async function main() {
   // 1. System Settings
   const settings = [
     { key: 'site_name', value: 'SupportHub', type: 'string', description: 'Application brand name' },
-    { key: 'company_name', value: 'Subhan H Technologies', type: 'string', description: 'Parent company name' },
+    { key: 'company_name', value: 'S. Tech Studio', type: 'string', description: 'Parent company name' },
     { key: 'app_url', value: 'https://support.subhanh.com', type: 'string', description: 'Public URL of SupportHub' },
     { key: 'allow_guest_attachments', value: 'true', type: 'boolean', description: 'Allow public ticket file uploads' },
     { key: 'max_file_size_mb', value: '15', type: 'number', description: 'Maximum upload file size in megabytes' },
