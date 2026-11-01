@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 
 export function AdminLayout() {
-  const { admin, logout } = useAuth();
+  const { admin, isLoading, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -34,10 +34,10 @@ export function AdminLayout() {
 
   // If not logged in, redirect to login
   React.useEffect(() => {
-    if (!admin && !localStorage.getItem('supporthub_token')) {
-      navigate('/admin', { replace: true });
+    if (!isLoading && !admin) {
+      navigate('/admin/login', { replace: true, state: { from: location } });
     }
-  }, [admin, navigate]);
+  }, [admin, isLoading, location, navigate]);
 
   const navItems = [
     { label: 'Overview', path: '/admin/dashboard', icon: LayoutDashboard },
@@ -65,6 +65,14 @@ export function AdminLayout() {
   const currentItem = navItems.find((item) =>
     location.pathname === item.path || (item.path !== '/admin/dashboard' && location.pathname.startsWith(item.path))
   );
+
+  if (isLoading || !admin) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+        <p className="text-sm text-slate-500">Checking administrator access…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex">

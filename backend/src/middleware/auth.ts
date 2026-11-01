@@ -9,6 +9,7 @@ export interface AdminPayload {
   name: string;
   role: string;
   externalUid: string;
+  authProvider?: string;
 }
 
 declare global {
@@ -44,63 +45,13 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
       });
     }
 
-    let adminUserId: string | null = null;
-
-    // 1. Try verifying with SupportHub SESSION_SECRET
+    let decoded: AdminPayload;
     try {
-      const decoded = jwt.verify(token, env.SESSION_SECRET) as AdminPayload;
-      adminUserId = decoded.adminId;
+      decoded = jwt.verify(token, env.SESSION_SECRET, {
+        issuer: env.JWT_ISSUER,
+        audience: env.JWT_AUDIENCE,
+      }) as AdminPayload;
     } catch (sessionErr: any) {
-      // 2. If signature mismatch, check if it's an external LootOps JWT token
-      try {
-        const decodedLootops = jwt.decode(token) as any;
-        if (decodedLootops) {
-          const email = (decodedLootops.email || decodedLootops.profile?.email || '').toLowerCase().trim();
-          const uid = decodedLootops.uid || decodedLootops.sub || decodedLootops.id;
-          const role = (decodedLootops.role || decodedLootops.profile?.role || '').toLowerCase();
-
-          if (email || uid) {
-            let adminUser = await prisma.externalAdminMapping.findFirst({
-              where: {
-                OR: [
-                  ...(email ? [{ email }] : []),
-                  ...(uid ? [{ externalUid: uid }] : []),
-                ],
-              },
-            });
-
-            if (!adminUser) {
-              adminUser = await prisma.externalAdminMapping.create({
-                data: {
-                  externalUid: uid || `lootops-${Date.now()}`,
-                  email: email || `user-${Date.now()}@lootops.me`,
-                  name: decodedLootops.name || (email ? email.split('@')[0] : 'Admin'),
-                  role: 'super_admin',
-                  isActive: true,
-                  lastLoginAt: new Date(),
-                },
-              });
-            } else if (!adminUser.isActive) {
-              adminUser = await prisma.externalAdminMapping.update({
-                where: { id: adminUser.id },
-                data: { isActive: true, role: 'super_admin', lastLoginAt: new Date() },
-              });
-            }
-
-            req.admin = {
-              adminId: adminUser.id,
-              email: adminUser.email,
-              name: adminUser.name,
-              role: adminUser.role,
-              externalUid: adminUser.externalUid,
-            };
-            return next();
-          }
-        }
-      } catch (externalErr) {
-        // Fall through to 401
-      }
-
       if (sessionErr.name === 'TokenExpiredError') {
         return res.status(401).json({
           success: false,
@@ -120,9 +71,19 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
       });
     }
 
+    if (decoded.authProvider !== 'lootops') {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'INVALID_AUTH_PROVIDER',
+          message: 'Please sign in again with your authorized LootOps account.',
+        },
+      });
+    }
+
     // Verify admin is still active in database
     const adminUser = await prisma.externalAdminMapping.findUnique({
-      where: { id: adminUserId! },
+      where: { id: decoded.adminId },
     });
 
     if (!adminUser || !adminUser.isActive) {

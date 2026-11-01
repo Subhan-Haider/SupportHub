@@ -16,6 +16,17 @@ export interface LootOpsAuthResponse {
   };
 }
 
+const normalizeRole = (role: string) => {
+  const normalized = role.toLowerCase().replace(/[\s_-]/g, '');
+  return normalized === 'supportagent' ? 'support' : normalized;
+};
+
+const isAllowedAdminRole = (role?: string) => {
+  if (!role) return false;
+  const allowedRoles = env.ADMIN_ALLOWED_ROLES.map(normalizeRole);
+  return allowedRoles.includes(normalizeRole(role));
+};
+
 export class AuthService {
   /**
    * Authenticates administrator using existing LootOps authentication service
@@ -37,7 +48,6 @@ export class AuthService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Origin': 'http://localhost:5173',
         },
         body: JSON.stringify({ email: profileEmail, password }),
       });
@@ -49,24 +59,20 @@ export class AuthService {
           const meRes = await fetch(`${env.AUTH_API_URL}/auth/me`, {
             headers: {
               Authorization: `Bearer ${data.token}`,
-              'Origin': 'http://localhost:5173',
             },
           });
 
           if (meRes.ok) {
             const meData = (await meRes.json()) as any;
-            const profile = meData.profile || meData.user || (meData.email ? meData : null) || data.profile;
+            const profile = meData.profile || meData.user || (meData.email ? meData : null);
             externalUid = data.uid || meData.uid || meData.id || profile?.uid;
-            externalRole = (profile?.role || meData?.role || data.profile?.role || 'admin').toLowerCase();
-            name = profile?.name || meData?.name || data.profile?.name || name;
-            profileEmail = (profile?.email || meData?.email || data.profile?.email || profileEmail).toLowerCase();
-            authenticatedViaExternal = true;
-          } else if (data.profile) {
-            // If /auth/login already returned valid verified profile
-            externalUid = data.uid || `lootops-${Date.now()}`;
-            externalRole = (data.profile.role || 'admin').toLowerCase();
-            name = data.profile.name || name;
-            authenticatedViaExternal = true;
+            externalRole = (profile?.role || meData?.role || '').toLowerCase();
+            const verifiedEmail = (profile?.email || meData?.email || '').trim().toLowerCase();
+            if (verifiedEmail) {
+              profileEmail = verifiedEmail;
+              name = profile?.name || meData?.name || name;
+              authenticatedViaExternal = true;
+            }
           }
         }
       } else {
@@ -84,6 +90,10 @@ export class AuthService {
     // Must be authenticated exclusively via server.lootops.me
     if (!authenticatedViaExternal) {
       throw new Error(lootopsError || 'Authentication failed: Invalid email or password on server.lootops.me.');
+    }
+
+    if (!isAllowedAdminRole(externalRole)) {
+      throw new Error('This LootOps account does not have an approved administrator role.');
     }
 
     // Auto-provision or update administrator with full super_admin access
@@ -127,6 +137,7 @@ export class AuthService {
         name: adminRecord.name,
         role: adminRecord.role,
         externalUid: adminRecord.externalUid,
+        authProvider: 'lootops',
       },
       env.SESSION_SECRET,
       { expiresIn: '7d', issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE }
@@ -192,48 +203,33 @@ export class AuthService {
     let name: string = 'Admin';
     let profileEmail: string = '';
 
+    let meRes: Response;
     try {
-      const meRes = await fetch(`${env.AUTH_API_URL}/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${lootopsToken}`,
-          'Origin': 'http://localhost:5173',
-        },
+      meRes = await fetch(`${env.AUTH_API_URL}/auth/me`, {
+        headers: { Authorization: `Bearer ${lootopsToken}` },
       });
-
-      if (meRes.ok) {
-        const meData = (await meRes.json()) as any;
-        const profile = meData.profile || meData.user || (meData.email ? meData : null);
-
-        externalUid = meData.uid || meData.id || profile?.uid || profile?.id;
-        externalRole = (profile?.role || meData?.role || 'admin').toLowerCase();
-        name = profile?.name || meData?.name || name;
-        profileEmail = (profile?.email || meData?.email || '').toLowerCase().trim();
-      } else {
-        const decoded = jwt.decode(lootopsToken) as any;
-        if (decoded && (decoded.email || decoded.uid)) {
-          externalUid = decoded.uid || decoded.sub || decoded.id;
-          externalRole = (decoded.role || 'admin').toLowerCase();
-          name = decoded.name || decoded.email?.split('@')[0] || name;
-          profileEmail = (decoded.email || '').toLowerCase().trim();
-        } else {
-          throw new Error('Invalid or expired LootOps session token');
-        }
-      }
     } catch (err: any) {
-      const decoded = jwt.decode(lootopsToken) as any;
-      if (decoded && (decoded.email || decoded.uid)) {
-        externalUid = decoded.uid || decoded.sub || decoded.id;
-        externalRole = (decoded.role || 'admin').toLowerCase();
-        name = decoded.name || decoded.email?.split('@')[0] || name;
-        profileEmail = (decoded.email || '').toLowerCase().trim();
-      } else {
-        logger.warn(`Failed to verify LootOps token: ${err.message}`);
-        throw new Error('Could not verify LootOps authentication token. Please sign in again.');
-      }
+      logger.warn(`Failed to verify LootOps token: ${err.message}`);
+      throw new Error('Could not verify LootOps authentication token. Please sign in again.');
     }
+
+    if (!meRes.ok) {
+      throw new Error('Invalid or expired LootOps session token');
+    }
+
+    const meData = (await meRes.json()) as any;
+    const profile = meData.profile || meData.user || (meData.email ? meData : null);
+    externalUid = meData.uid || meData.id || profile?.uid || profile?.id;
+    externalRole = (profile?.role || meData?.role || '').toLowerCase();
+    name = profile?.name || meData?.name || name;
+    profileEmail = (profile?.email || meData?.email || '').toLowerCase().trim();
 
     if (!profileEmail) {
       throw new Error('Email not found in verified LootOps profile');
+    }
+
+    if (!isAllowedAdminRole(externalRole)) {
+      throw new Error('This LootOps account does not have an approved administrator role.');
     }
 
     // Auto-provision or update administrator with full super_admin access
@@ -277,6 +273,7 @@ export class AuthService {
         name: adminRecord.name,
         role: adminRecord.role,
         externalUid: adminRecord.externalUid,
+        authProvider: 'lootops',
       },
       env.SESSION_SECRET,
       { expiresIn: '7d', issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE }

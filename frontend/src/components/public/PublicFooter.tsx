@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 export function PublicFooter() {
   return (
-    <footer className="mt-auto border-t border-slate-200/80 bg-white">
+    <footer className="mt-auto w-full border-t border-slate-200/80 bg-white">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <div className="flex flex-wrap items-center text-sm text-slate-500" style={{ columnGap: 12, rowGap: 4 }}>
           <Link to="/" className="inline-flex items-center gap-2 font-semibold text-slate-800 transition-colors hover:text-emerald-700">

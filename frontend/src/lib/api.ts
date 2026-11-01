@@ -35,7 +35,7 @@ api.interceptors.response.use(
       localStorage.removeItem('token');
       localStorage.removeItem('supporthub_token');
       localStorage.removeItem('supporthub_admin');
-      window.location.href = '/admin?expired=1';
+      window.location.href = '/admin/login?expired=1';
     }
     return Promise.reject(error);
   }

@@ -78,39 +78,6 @@ export function SettingsPage() {
       )}
 
       <form onSubmit={handleSave} className="space-y-6">
-        {/* Branding & Platform Details */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">
-            Platform Identity &amp; URLs
-          </h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Brand / Site Name"
-              value={settings['site_name'] || ''}
-              onChange={(e) => handleChange('site_name', e.target.value)}
-            />
-            <Input
-              label="Parent Organization"
-              value={settings['company_name'] || ''}
-              onChange={(e) => handleChange('company_name', e.target.value)}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Public Application URL"
-              value={settings['app_url'] || ''}
-              onChange={(e) => handleChange('app_url', e.target.value)}
-            />
-            <Input
-              label="Default Ticket Initial Status"
-              value={settings['default_ticket_status'] || 'new'}
-              onChange={(e) => handleChange('default_ticket_status', e.target.value)}
-            />
-          </div>
-        </div>
-
         {/* Security & File Uploads */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
           <h3 className="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">

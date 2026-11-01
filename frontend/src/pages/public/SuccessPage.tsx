@@ -34,8 +34,8 @@ export function SuccessPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8f7] text-slate-900 flex items-center justify-center px-4 py-8 sm:py-12 font-sans selection:bg-emerald-100 selection:text-emerald-900">
-      <main className="w-full max-w-xl mx-auto">
+    <div className="min-h-screen w-full bg-[#f7f8f7] text-slate-900 flex flex-col items-center font-sans selection:bg-emerald-100 selection:text-emerald-900">
+      <main className="flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-8 sm:py-12">
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.3)] p-6 sm:p-10 text-center relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-1.5 bg-emerald-600" />
 
