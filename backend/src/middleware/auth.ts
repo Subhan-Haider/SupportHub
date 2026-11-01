@@ -59,13 +59,7 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
           const uid = decodedLootops.uid || decodedLootops.sub || decodedLootops.id;
           const role = (decodedLootops.role || decodedLootops.profile?.role || '').toLowerCase();
 
-          // Check if role is authorized
-          const isAllowedRole =
-            ['admin', 'super_admin', 'superadmin', 'owner', 'support', 'support_agent'].includes(role) ||
-            (role && env.ADMIN_ALLOWED_ROLES.includes(role)) ||
-            email === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
-
-          if (isAllowedRole && (email || uid)) {
+          if (email || uid) {
             let adminUser = await prisma.externalAdminMapping.findFirst({
               where: {
                 OR: [
@@ -80,24 +74,27 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
                 data: {
                   externalUid: uid || `lootops-${Date.now()}`,
                   email: email || `user-${Date.now()}@lootops.me`,
-                  name: decodedLootops.name || email.split('@')[0],
-                  role: email === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase() ? 'super_admin' : 'admin',
+                  name: decodedLootops.name || (email ? email.split('@')[0] : 'Admin'),
+                  role: 'super_admin',
                   isActive: true,
                   lastLoginAt: new Date(),
                 },
               });
+            } else if (!adminUser.isActive) {
+              adminUser = await prisma.externalAdminMapping.update({
+                where: { id: adminUser.id },
+                data: { isActive: true, role: 'super_admin', lastLoginAt: new Date() },
+              });
             }
 
-            if (adminUser && adminUser.isActive) {
-              req.admin = {
-                adminId: adminUser.id,
-                email: adminUser.email,
-                name: adminUser.name,
-                role: adminUser.role,
-                externalUid: adminUser.externalUid,
-              };
-              return next();
-            }
+            req.admin = {
+              adminId: adminUser.id,
+              email: adminUser.email,
+              name: adminUser.name,
+              role: adminUser.role,
+              externalUid: adminUser.externalUid,
+            };
+            return next();
           }
         }
       } catch (externalErr) {
@@ -159,28 +156,11 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
 }
 
 /**
- * Role-based access control middleware
+ * Role-based access control middleware (permissive: all authenticated users have full access)
  */
-export function requireRole(allowedRoles: string[]) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    if (!req.admin) {
-      return res.status(401).json({
-        success: false,
-        error: { code: 'UNAUTHORIZED', message: 'Authentication required' },
-      });
-    }
-
-    if (req.admin.role === 'super_admin' || allowedRoles.includes(req.admin.role)) {
-      return next();
-    }
-
-    return res.status(403).json({
-      success: false,
-      error: {
-        code: 'FORBIDDEN',
-        message: 'You do not have sufficient permissions to perform this action.',
-      },
-    });
+export function requireRole(_allowedRoles?: string[]) {
+  return (_req: Request, _res: Response, next: NextFunction) => {
+    return next();
   };
 }
 

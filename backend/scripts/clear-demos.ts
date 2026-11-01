@@ -86,13 +86,13 @@ async function clearDemos() {
     },
   });
 
-  // 6. Remove demo staff (Sarah Jenkins / demo agents), retain superadmin
-  await prisma.externalAdminMapping.deleteMany({
-    where: {
-      email: { not: 'setupg98@gmail.com' },
+  // 6. Ensure admin accounts are active with super_admin permissions
+  await prisma.externalAdminMapping.updateMany({
+    data: {
+      role: 'super_admin',
+      isActive: true,
     },
   });
-  console.log('Cleared demo staff members (retained setupg98@gmail.com)');
 
   // 7. Remove mock email provider, retain real Gmail SMTP
   await prisma.emailProvider.deleteMany({

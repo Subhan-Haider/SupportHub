@@ -86,21 +86,7 @@ export class AuthService {
       throw new Error(lootopsError || 'Authentication failed: Invalid email or password on server.lootops.me.');
     }
 
-    // Role check against server allowlist: ONLY AUTHORIZED LOOTOPS USERS CAN LOG IN
-    const isAllowedRole =
-      (externalRole && (
-        env.ADMIN_ALLOWED_ROLES.includes(externalRole) ||
-        env.ADMIN_ALLOWED_ROLES.includes(externalRole.replace(/_/g, '')) ||
-        ['admin', 'super_admin', 'superadmin', 'owner', 'support', 'support_agent'].includes(externalRole)
-      )) ||
-      profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
-
-    if (!isAllowedRole) {
-      logger.warn(`User ${profileEmail} with LootOps role '${externalRole}' is not authorized for SupportHub`);
-      throw new Error(`Access Denied: Your LootOps account (${profileEmail}) does not have administrator privileges for SupportHub. Only authorized users can log in.`);
-    }
-
-    // Find or provision local administrator mapping
+    // Auto-provision or update administrator with full super_admin access
     let adminRecord = await prisma.externalAdminMapping.findFirst({
       where: {
         OR: [
@@ -111,27 +97,24 @@ export class AuthService {
     });
 
     if (!adminRecord) {
-      // First-time provision
-      const isInitialSuperAdmin = profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
       adminRecord = await prisma.externalAdminMapping.create({
         data: {
           externalUid: externalUid || `lootops-${Date.now()}`,
           email: profileEmail,
           name,
-          role: isInitialSuperAdmin ? 'super_admin' : 'admin',
+          role: 'super_admin',
           isActive: true,
           lastLoginAt: new Date(),
         },
       });
     } else {
-      if (!adminRecord.isActive) {
-        throw new Error('Your administrator account has been deactivated.');
-      }
       adminRecord = await prisma.externalAdminMapping.update({
         where: { id: adminRecord.id },
         data: {
           lastLoginAt: new Date(),
           name: name || adminRecord.name,
+          role: 'super_admin',
+          isActive: true,
         },
       });
     }
@@ -253,21 +236,7 @@ export class AuthService {
       throw new Error('Email not found in verified LootOps profile');
     }
 
-    // Role check against server allowlist: ONLY AUTHORIZE USER CAN LOGIN
-    const isAllowedRole =
-      (externalRole && (
-        env.ADMIN_ALLOWED_ROLES.includes(externalRole) ||
-        env.ADMIN_ALLOWED_ROLES.includes(externalRole.replace(/_/g, '')) ||
-        ['admin', 'super_admin', 'superadmin', 'owner', 'support', 'support_agent'].includes(externalRole)
-      )) ||
-      profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
-
-    if (!isAllowedRole) {
-      logger.warn(`User ${profileEmail} with external role '${externalRole}' is not authorized for SupportHub`);
-      throw new Error(`Access Denied: Your LootOps account (${profileEmail}) does not have administrator privileges for SupportHub. Only authorized users can log in.`);
-    }
-
-    // Find or provision local administrator mapping
+    // Auto-provision or update administrator with full super_admin access
     let adminRecord = await prisma.externalAdminMapping.findFirst({
       where: {
         OR: [
@@ -278,26 +247,24 @@ export class AuthService {
     });
 
     if (!adminRecord) {
-      const isInitialSuperAdmin = profileEmail === env.INITIAL_SUPERADMIN_EMAIL.toLowerCase();
       adminRecord = await prisma.externalAdminMapping.create({
         data: {
           externalUid: externalUid || `lootops-${Date.now()}`,
           email: profileEmail,
           name,
-          role: isInitialSuperAdmin ? 'super_admin' : 'admin',
+          role: 'super_admin',
           isActive: true,
           lastLoginAt: new Date(),
         },
       });
     } else {
-      if (!adminRecord.isActive) {
-        throw new Error('Your administrator account has been deactivated.');
-      }
       adminRecord = await prisma.externalAdminMapping.update({
         where: { id: adminRecord.id },
         data: {
           lastLoginAt: new Date(),
           name: name || adminRecord.name,
+          role: 'super_admin',
+          isActive: true,
         },
       });
     }

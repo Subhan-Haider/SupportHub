@@ -154,7 +154,7 @@ export function AdminLoginPage() {
 
           <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-400">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Role-verified &bull; Local permission enforcement</span>
+            <span>Direct LootOps Authentication</span>
           </div>
         </div>
       </div>

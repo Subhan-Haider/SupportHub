@@ -6,23 +6,18 @@ import { z } from 'zod';
 import { api } from '../../lib/api';
 import { Button } from '../../components/ui/button';
 import { formatBytes } from '../../lib/utils';
-import { SupportIllustration } from '../../components/public/SupportIllustration';
 import {
   Send,
   UploadCloud,
-  Paperclip,
   X,
   FileText,
   FileArchive,
   Image as ImageIcon,
   CheckCircle2,
   AlertCircle,
-  ShieldCheck,
-  Clock,
-  HeartHandshake,
   Search,
   Lock,
-  ChevronDown,
+  Mail,
 } from 'lucide-react';
 
 const ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'pdf', 'txt', 'docx', 'zip'];
@@ -243,9 +238,9 @@ export function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafbfc] text-slate-900 flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900 font-sans">
+    <div className="min-h-screen bg-[#f7f8f7] text-slate-900 flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900 font-sans">
       {/* Top Header */}
-      <header className="bg-white/80 backdrop-blur-md border-b border-slate-200/70 sticky top-0 z-30 transition-all">
+      <header className="bg-[#f7f8f7] border-b border-slate-200/70 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
             <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold text-sm shadow-xs shadow-emerald-600/30 group-hover:bg-emerald-700 transition-colors">
@@ -255,17 +250,13 @@ export function ContactPage() {
               <span className="font-bold text-slate-900 tracking-tight text-base group-hover:text-emerald-700 transition-colors">
                 SupportHub
               </span>
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Systems Operational
-              </span>
             </div>
           </Link>
 
           <div className="flex items-center gap-3">
             <Link
               to="/ticket/lookup"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50/50 px-3 py-1.5 rounded-lg border border-slate-200/80 hover:border-emerald-200 transition-all"
+              className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
             >
               <Search className="w-3.5 h-3.5 text-slate-500" />
               <span>Track Ticket</span>
@@ -282,93 +273,59 @@ export function ContactPage() {
       </header>
 
       {/* Main Two-Column Layout */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
           
-          {/* ========================================================= */}
-          {/* LEFT SECTION: Welcome and Support Information             */}
-          {/* ========================================================= */}
-          <div className="lg:col-span-5 flex flex-col justify-start space-y-8">
-            <div>
-              {/* Badge */}
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60 mb-4 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Customer Helpdesk
-              </div>
-
-              {/* Welcoming Heading */}
-              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight leading-[1.15]">
-                Get in Touch
-              </h1>
-
-              {/* Supporting Text */}
-              <p className="mt-3.5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-md">
-                Have a question or need help? Send us a message and our team will get back to you as soon as possible.
-              </p>
+          {/* Intro */}
+          <div className="lg:col-span-5 flex flex-col justify-start pt-2 lg:pt-12">
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 mb-5">
+              Support
             </div>
-
-            {/* Support Graphic / Illustration */}
-            <SupportIllustration />
-
-            {/* Three Benefit Sections */}
-            <div className="space-y-4 pt-2">
-              {/* 1. Quick Response */}
-              <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-white border border-slate-200/60 shadow-2xs transition-all hover:border-emerald-200 hover:shadow-xs">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Quick Response</h3>
-                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                    Our team will review your message and respond as soon as possible.
-                  </p>
-                </div>
+            <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-semibold text-slate-950 tracking-[-0.045em] leading-[1.05]">
+              How can we help?
+            </h1>
+            <p className="mt-5 text-base sm:text-lg text-slate-600 leading-8 max-w-md">
+              Tell us what you need. A real person from our team will get back to you by email.
+            </p>
+            <div className="mt-10 flex items-start gap-4 rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-sm shadow-slate-200/30">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                <Mail className="h-5 w-5" />
               </div>
-
-              {/* 2. Personal Support */}
-              <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-white border border-slate-200/60 shadow-2xs transition-all hover:border-emerald-200 hover:shadow-xs">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
-                  <HeartHandshake className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Personal Support</h3>
-                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                    Get help directly from our support team.
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-900">Prefer email?</p>
+                <a
+                  href="mailto:hello@subhanh.com"
+                  className="mt-1 inline-block text-sm font-medium text-emerald-700 underline decoration-emerald-200 underline-offset-4 transition-colors hover:text-emerald-800 hover:decoration-emerald-500"
+                >
+                  hello@subhanh.com
+                </a>
+                <p className="mt-1.5 text-xs leading-5 text-slate-500">
+                  Reach our support team directly.
+                </p>
               </div>
-
-              {/* 3. Secure Communication */}
-              <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-white border border-slate-200/60 shadow-2xs transition-all hover:border-emerald-200 hover:shadow-xs">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Secure Communication</h3>
-                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                    Your information is handled securely and privately.
-                  </p>
-                </div>
+            </div>
+            <div className="mt-7 flex items-start gap-3 border-l-2 border-emerald-500 pl-4">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <div>
+                <p className="text-sm font-semibold text-slate-900">What happens next</p>
+                <p className="mt-1 text-sm leading-6 text-slate-600">
+                  We’ll review your message and reply by email.
+                </p>
               </div>
             </div>
           </div>
-
-          {/* ========================================================= */}
-          {/* RIGHT SECTION: Contact Form Inside Premium Card          */}
-          {/* ========================================================= */}
+          {/* Contact form */}
           <div className="lg:col-span-7">
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xl shadow-slate-200/40 p-6 sm:p-10 relative overflow-hidden">
-              
-              {/* Subtle decorative top accent */}
-              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400" />
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.28)] p-6 sm:p-9 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-emerald-600" />
 
               {/* Form Heading & Supporting Text */}
               <div className="mb-8">
-                <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-                  Send us a Message
+                <h2 className="text-2xl font-semibold text-slate-950 tracking-tight">
+                  Send a message
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
-                  Fill out the form below and we'll get back to you.
+                  We usually reply by email. Fields marked * are required.
                 </p>
               </div>
 
@@ -430,50 +387,51 @@ export function ContactPage() {
                   </div>
                 )}
 
-                {/* 1. Full Name – Required text input */}
-                <div>
-                  <label htmlFor="name" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Full Name <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    id="name"
-                    type="text"
-                    placeholder="Enter your full name"
-                    disabled={isSubmitting}
-                    className={`flex h-11 w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${
-                      errors.name ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
-                    }`}
-                    {...register('name')}
-                  />
-                  {errors.name && (
-                    <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      {errors.name.message}
-                    </p>
-                  )}
-                </div>
+                {/* Name and email */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Full Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="name"
+                      type="text"
+                      placeholder="Enter your full name"
+                      disabled={isSubmitting}
+                      className={`flex h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${
+                        errors.name ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
+                      }`}
+                      {...register('name')}
+                    />
+                    {errors.name && (
+                      <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        {errors.name.message}
+                      </p>
+                    )}
+                  </div>
 
-                {/* 2. Email Address – Required email input */}
-                <div>
-                  <label htmlFor="email" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Email Address <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    disabled={isSubmitting}
-                    className={`flex h-11 w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${
-                      errors.email ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
-                    }`}
-                    {...register('email')}
-                  />
-                  {errors.email && (
-                    <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      {errors.email.message}
-                    </p>
-                  )}
+                  <div>
+                    <label htmlFor="email" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Email Address <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="email"
+                      type="email"
+                      placeholder="you@example.com"
+                      disabled={isSubmitting}
+                      className={`flex h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${
+                        errors.email ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
+                      }`}
+                      {...register('email')}
+                    />
+                    {errors.email && (
+                      <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        {errors.email.message}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* 3. Subject – Required text input */}
@@ -486,7 +444,7 @@ export function ContactPage() {
                     type="text"
                     placeholder="What can we help you with?"
                     disabled={isSubmitting}
-                    className={`flex h-11 w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${
+                    className={`flex h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors ${
                       errors.subject ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
                     }`}
                     {...register('subject')}
@@ -509,7 +467,7 @@ export function ContactPage() {
                     rows={5}
                     placeholder="Describe your question or issue..."
                     disabled={isSubmitting}
-                    className={`flex min-h-[120px] w-full rounded-xl border bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors resize-y leading-relaxed ${
+                    className={`flex min-h-[120px] w-full rounded-lg border bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors resize-y leading-relaxed ${
                       errors.message ? 'border-red-400 focus:ring-red-500' : 'border-slate-300'
                     }`}
                     {...register('message')}
@@ -539,7 +497,16 @@ export function ContactPage() {
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all ${
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Upload attachments"
+                    className={`border border-dashed rounded-xl px-4 py-3 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                       isDragging
                         ? 'border-emerald-500 bg-emerald-50/60'
                         : 'border-slate-200/90 hover:border-emerald-500/60 bg-slate-50/40 hover:bg-slate-50'
@@ -554,8 +521,8 @@ export function ContactPage() {
                       className="hidden"
                     />
                     <div className="flex flex-col items-center justify-center">
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2 shadow-2xs">
-                        <UploadCloud className="w-5 h-5" />
+                      <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-1.5">
+                        <UploadCloud className="w-4 h-4" />
                       </div>
                       <p className="text-xs font-semibold text-slate-700">
                         <span className="text-emerald-600 hover:text-emerald-700 underline underline-offset-2">
@@ -625,7 +592,7 @@ export function ContactPage() {
                 {/* Privacy Message */}
                 <div className="pt-2 flex items-center justify-center gap-2 text-slate-400 text-xs text-center">
                   <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Your information is safe with us. We'll only use it to respond to your request.</span>
+                  <span>We’ll use your details only to respond to your request.</span>
                 </div>
               </form>
             </div>
@@ -647,9 +614,6 @@ export function ContactPage() {
             </Link>
             <Link to="/terms" className="hover:text-emerald-600 transition-colors">
               Terms of Service
-            </Link>
-            <Link to="/ticket/lookup" className="hover:text-emerald-600 transition-colors">
-              Track Ticket
             </Link>
           </div>
         </div>

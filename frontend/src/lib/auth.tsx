@@ -25,7 +25,6 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const LOOTOPS_AUTH_URL = 'https://server.lootops.me';
-const AUTHORIZED_ROLES = ['admin', 'superadmin', 'owner', 'support'];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [admin, setAdmin] = useState<AdminUser | null>(() => {
@@ -66,17 +65,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (meRes.ok) {
-        const meData = await meRes.json();
-        const profile = meData.profile || meData;
-
-        // Check authorization: ONLY AUTHORIZED LOOTOPS USERS CAN ACCESS
-        const role = (profile?.role || '').toLowerCase();
-        const isAuthorized = AUTHORIZED_ROLES.includes(role) || profile?.email?.toLowerCase() === 'setupg98@gmail.com';
-
-        if (!isAuthorized) {
-          throw new Error('Access denied: Unauthorized role on server.lootops.me');
-        }
-
         // Exchange/synchronize with SupportHub backend
         const exRes = await api.post('/auth/exchange', { token: activeToken });
         if (exRes.data.success && exRes.data.admin) {
@@ -148,24 +136,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.warn('Direct LootOps fetch error, trying backend gateway:', netErr);
     }
 
-    // 2. If LootOps authenticated successfully: ENFORCE AUTHORIZATION (ONLY AUTHORIZE USER CAN LOGIN)
+    // 2. If LootOps authenticated successfully: establish administrative session
     if (lootopsToken && lootopsProfile) {
-      const role = (lootopsProfile.role || '').toLowerCase();
-      const isAllowedRole =
-        AUTHORIZED_ROLES.includes(role) ||
-        email.toLowerCase() === 'setupg98@gmail.com';
-
-      if (!isAllowedRole) {
-        // Clear saved token immediately
-        localStorage.removeItem('token');
-        localStorage.removeItem('supporthub_token');
-        localStorage.removeItem('supporthub_admin');
-        throw new Error(
-          `Access Denied: Your LootOps account (${email}) has role '${lootopsProfile.role || 'user'}' and is not authorized to access SupportHub. Only authorized team members can log in.`
-        );
-      }
-
-      // Synchronize with SupportHub backend to obtain session cookies and project memberships
+      // Synchronize with SupportHub backend
       try {
         const exRes = await api.post('/auth/exchange', { token: lootopsToken });
         if (exRes.data.success && exRes.data.admin) {
@@ -180,7 +153,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (exErr: any) {
         console.warn('Backend exchange error:', exErr);
-        // If exchange failed with authorization error from backend
         if (exErr.response?.data?.error?.message) {
           throw new Error(exErr.response.data.error.message);
         }
@@ -191,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         id: lootopsProfile.uid || `lootops-${Date.now()}`,
         name: lootopsProfile.name || email.split('@')[0],
         email: lootopsProfile.email || email,
-        role: (lootopsProfile.role as any) || 'admin',
+        role: 'super_admin',
         externalUid: lootopsProfile.uid || '',
       };
       setToken(lootopsToken);
