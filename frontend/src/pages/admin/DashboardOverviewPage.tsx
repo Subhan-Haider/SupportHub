@@ -1,0 +1,336 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../../lib/api';
+import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/card';
+import { TicketStatusBadge } from '../../components/shared/TicketStatusBadge';
+import { PriorityBadge } from '../../components/shared/PriorityBadge';
+import { formatDate, formatRelativeTime } from '../../lib/utils';
+import {
+  Ticket,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  TrendingUp,
+  Inbox,
+  UserX,
+  Calendar,
+  ArrowRight,
+  Filter,
+} from 'lucide-react';
+
+export function DashboardOverviewPage() {
+  const navigate = useNavigate();
+  const [range, setRange] = useState('30d');
+  const [metrics, setMetrics] = useState<any>(null);
+  const [charts, setCharts] = useState<any>(null);
+  const [recentTickets, setRecentTickets] = useState<any[]>([]);
+  const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchAnalytics() {
+      try {
+        setIsLoading(true);
+        const res = await api.get('/analytics/overview', { params: { range } });
+        if (res.data.success) {
+          setMetrics(res.data.metrics);
+          setCharts(res.data.charts);
+          setRecentTickets(res.data.recentTickets);
+          setRecentActivity(res.data.recentActivity);
+        }
+      } catch (err) {
+        console.error('Failed to load dashboard overview', err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchAnalytics();
+  }, [range]);
+
+  return (
+    <div className="space-y-8">
+      {/* Page Title & Date Range Filters */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Overview</h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Real-time platform ticket metrics, response performance, and activity.
+          </p>
+        </div>
+
+        {/* Date Filter Buttons */}
+        <div className="flex items-center gap-1.5 bg-white border border-slate-200 p-1 rounded-xl shadow-2xs">
+          {[
+            { label: 'Today', value: 'today' },
+            { label: '7 Days', value: '7d' },
+            { label: '30 Days', value: '30d' },
+            { label: '90 Days', value: '90d' },
+          ].map((item) => (
+            <button
+              key={item.value}
+              onClick={() => setRange(item.value)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                range === item.value
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main KPI Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Total Tickets */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Tickets</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <Ticket className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-slate-900">{metrics?.totalTickets ?? 0}</span>
+            <span className="text-xs text-emerald-600 font-semibold">+{metrics?.ticketsToday ?? 0} today</span>
+          </div>
+        </div>
+
+        {/* New / Action Required */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">New Tickets</span>
+            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <Inbox className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-slate-900">{metrics?.newTickets ?? 0}</span>
+            <span className="text-xs text-blue-600 font-semibold">{metrics?.unassignedTickets ?? 0} unassigned</span>
+          </div>
+        </div>
+
+        {/* Avg First Response */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Avg First Response</span>
+            <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+              <Clock className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-slate-900">
+              {metrics?.avgFirstResponseMinutes ? `${metrics.avgFirstResponseMinutes}m` : '0m'}
+            </span>
+            <span className="text-xs text-slate-400 font-medium">response SLA</span>
+          </div>
+        </div>
+
+        {/* Resolved Count */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Resolved</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-slate-900">{metrics?.resolvedTickets ?? 0}</span>
+            <span className="text-xs text-slate-400 font-medium">{metrics?.avgResolutionHours ?? 0}h avg res</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Secondary Status Pipeline Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-4 rounded-2xl border border-slate-200">
+        <div className="text-center p-2 border-r border-slate-100 last:border-0">
+          <span className="text-[11px] font-semibold text-slate-400 block mb-1">Open</span>
+          <span className="text-lg font-bold text-slate-800">{metrics?.openTickets ?? 0}</span>
+        </div>
+        <div className="text-center p-2 border-r border-slate-100 last:border-0">
+          <span className="text-[11px] font-semibold text-slate-400 block mb-1">In Progress</span>
+          <span className="text-lg font-bold text-purple-700">{metrics?.inProgressTickets ?? 0}</span>
+        </div>
+        <div className="text-center p-2 border-r border-slate-100 last:border-0">
+          <span className="text-[11px] font-semibold text-slate-400 block mb-1">Waiting Customer</span>
+          <span className="text-lg font-bold text-amber-600">{metrics?.waitingCustomerTickets ?? 0}</span>
+        </div>
+        <div className="text-center p-2">
+          <span className="text-[11px] font-semibold text-slate-400 block mb-1">Closed</span>
+          <span className="text-lg font-bold text-slate-500">{metrics?.closedTickets ?? 0}</span>
+        </div>
+      </div>
+
+      {/* Real Visual Charts Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Ticket Volume Timeline (CSS / SVG Bar representation) */}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">Daily Ticket Volume</h3>
+              <p className="text-xs text-slate-400">Created vs Resolved daily trend</p>
+            </div>
+            <div className="flex items-center gap-3 text-xs">
+              <span className="flex items-center gap-1.5 text-slate-600">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> Created
+              </span>
+              <span className="flex items-center gap-1.5 text-slate-600">
+                <span className="w-2.5 h-2.5 rounded-full bg-slate-300 inline-block" /> Resolved
+              </span>
+            </div>
+          </div>
+
+          <div className="h-52 flex items-end gap-1.5 pt-4 overflow-x-auto">
+            {charts?.volumeTimeline?.map((item: any, idx: number) => {
+              const heightCreated = Math.min(100, (item.created || 0) * 20 + 6);
+              const heightResolved = Math.min(100, (item.resolved || 0) * 20 + 6);
+              return (
+                <div key={idx} className="flex-1 flex flex-col items-center gap-1 min-w-[20px] group">
+                  <div className="w-full flex items-end justify-center gap-0.5 h-40">
+                    <div
+                      style={{ height: `${heightCreated}%` }}
+                      className="w-2.5 bg-emerald-500 rounded-t-sm group-hover:bg-emerald-600 transition-all"
+                      title={`${item.date}: ${item.created} created`}
+                    />
+                    <div
+                      style={{ height: `${heightResolved}%` }}
+                      className="w-2.5 bg-slate-200 rounded-t-sm group-hover:bg-slate-300 transition-all"
+                      title={`${item.date}: ${item.resolved} resolved`}
+                    />
+                  </div>
+                  <span className="text-[10px] text-slate-400 truncate rotate-45 sm:rotate-0 origin-left">
+                    {item.date.slice(5)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Tickets by Priority & Project */}
+        <div className="space-y-6">
+          {/* Priority */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+            <h3 className="text-base font-bold text-slate-900 mb-4">Tickets by Priority</h3>
+            <div className="space-y-3">
+              {charts?.byPriority?.map((p: any) => {
+                const total = metrics?.totalTickets || 1;
+                const pct = Math.round((p.count / total) * 100);
+                return (
+                  <div key={p.priority}>
+                    <div className="flex justify-between text-xs font-semibold mb-1">
+                      <span className="capitalize text-slate-700">{p.priority}</span>
+                      <span className="text-slate-500">{p.count} ({pct}%)</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2">
+                      <div
+                        className={`h-2 rounded-full ${
+                          p.priority === 'urgent'
+                            ? 'bg-red-500'
+                            : p.priority === 'high'
+                            ? 'bg-amber-500'
+                            : p.priority === 'normal'
+                            ? 'bg-blue-500'
+                            : 'bg-slate-400'
+                        }`}
+                        style={{ width: `${Math.max(5, pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Project Distribution */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+            <h3 className="text-base font-bold text-slate-900 mb-4">Tickets by Project</h3>
+            <div className="space-y-2.5">
+              {charts?.byProject?.map((proj: any) => (
+                <div key={proj.projectId} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: proj.color }} />
+                    <span className="font-semibold text-slate-800">{proj.name}</span>
+                  </div>
+                  <span className="font-bold text-slate-900">{proj.count} tickets</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Grid: Recent Conversations & Activity Log */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Recent Conversations */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-bold text-slate-900">Recent Conversations</h3>
+            <Link
+              to="/admin/tickets"
+              className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+            >
+              <span>View all tickets</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {recentTickets?.map((t: any) => (
+              <div
+                key={t.id}
+                onClick={() => navigate(`/admin/tickets/${t.id}`)}
+                className="py-3 px-2 flex items-center justify-between hover:bg-slate-50 rounded-lg cursor-pointer transition-colors"
+              >
+                <div className="truncate mr-4">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-mono text-[11px] font-bold text-slate-700">
+                      {t.reference}
+                    </span>
+                    <span className="text-[10px] text-slate-400">&bull;</span>
+                    <span className="text-xs text-slate-500 font-medium truncate">{t.customer?.name}</span>
+                  </div>
+                  <p className="text-xs font-semibold text-slate-900 truncate">{t.subject}</p>
+                </div>
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <TicketStatusBadge status={t.status} />
+                  <span className="text-[10px] text-slate-400">{formatRelativeTime(t.updatedAt)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Recent System Activity */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-bold text-slate-900">Recent Activity</h3>
+            <Link
+              to="/admin/activity"
+              className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+            >
+              <span>Full audit log</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {recentActivity?.map((act: any) => (
+              <div key={act.id} className="py-3 px-2 flex items-start gap-3">
+                <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                <div className="flex-1 truncate">
+                  <p className="text-xs font-semibold text-slate-800">
+                    <span className="text-emerald-700 font-bold">{act.admin?.name || 'System'}</span>{' '}
+                    performed <span className="font-mono text-slate-600">{act.action}</span>
+                  </p>
+                  <p className="text-[11px] text-slate-400">{formatRelativeTime(act.createdAt)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

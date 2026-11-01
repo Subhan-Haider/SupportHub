@@ -1,0 +1,85 @@
+import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import { authService } from './auth.service';
+
+const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email address').trim().toLowerCase(),
+  password: z.string().min(1, 'Password is required'),
+});
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email('Please enter a valid email address').trim().toLowerCase(),
+});
+
+export async function loginHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email, password } = loginSchema.parse(req.body);
+    const clientIp = req.ip || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+
+    const result = await authService.login(email, password, clientIp, userAgent);
+
+    // Set secure HttpOnly cookie
+    res.cookie('supporthub_token', result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    return res.json({
+      success: true,
+      token: result.token,
+      admin: result.admin,
+    });
+  } catch (err: any) {
+    return res.status(401).json({
+      success: false,
+      error: {
+        code: 'AUTHENTICATION_FAILED',
+        message: err.message || 'Invalid credentials',
+      },
+    });
+  }
+}
+
+export async function forgotPasswordHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email } = forgotPasswordSchema.parse(req.body);
+    const result = await authService.forgotPassword(email);
+    return res.json({
+      success: true,
+      message: 'If the email exists, a password reset email has been dispatched via LootOps.',
+      data: result,
+    });
+  } catch (err: any) {
+    next(err);
+  }
+}
+
+export async function getMeHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.admin) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      });
+    }
+
+    const profile = await authService.getProfile(req.admin.adminId);
+    return res.json({
+      success: true,
+      admin: profile,
+    });
+  } catch (err: any) {
+    next(err);
+  }
+}
+
+export async function logoutHandler(req: Request, res: Response) {
+  res.clearCookie('supporthub_token');
+  return res.json({
+    success: true,
+    message: 'Logged out successfully',
+  });
+}

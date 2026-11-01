@@ -1,0 +1,418 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Project {
+  id                 String              @id @default(uuid())
+  name               String
+  slug               String              @unique
+  description        String?
+  logoUrl            String?
+  domain             String?
+  supportEmail       String
+  publicKey          String              @unique
+  apiSecret          String?
+  brandingColor      String              @default("#10b981")
+  categories         String              @default("General,Technical,Billing,Feature Request,Bug Report")
+  notificationEmails String?
+  enabled            Boolean             @default(true)
+  isDefault          Boolean             @default(false)
+  emailProviderId    String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  emailProvider      EmailProvider?      @relation(fields: [emailProviderId], references: [id], onDelete: SetNull)
+  apiKeys            ProjectApiKey[]
+  members            ProjectMember[]
+  tickets            Ticket[]
+  cannedResponses    CannedResponse[]
+  automationRules    AutomationRule[]
+  knowledgeArticles  KnowledgeArticle[]
+
+  @@index([slug])
+  @@index([publicKey])
+}
+
+model ProjectApiKey {
+  id         String    @id @default(uuid())
+  projectId  String
+  key        String    @unique
+  name       String
+  type       String    @default("public")
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revoked    Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([key])
+}
+
+model ExternalAdminMapping {
+  id           String             @id @default(uuid())
+  externalUid  String             @unique
+  email        String             @unique
+  name         String
+  role         String             @default("support_agent")
+  isActive     Boolean            @default(true)
+  avatarUrl    String?
+  lastLoginAt  DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  projectMembers ProjectMember[]
+  assignments    TicketAssignment[]
+  replies        TicketMessage[]
+  activityLogs   ActivityLog[]
+  permissions    AdminPermission[]
+  assignedTickets Ticket[]
+
+  @@index([externalUid])
+  @@index([email])
+}
+
+model ProjectMember {
+  id         String                @id @default(uuid())
+  projectId  String
+  adminId    String
+  role       String                @default("agent")
+  createdAt  DateTime              @default(now())
+
+  project    Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  admin      ExternalAdminMapping  @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, adminId])
+}
+
+model AdminPermission {
+  id         String                @id @default(uuid())
+  adminId    String
+  permission String
+
+  admin      ExternalAdminMapping  @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@unique([adminId, permission])
+}
+
+model Customer {
+  id           String                 @id @default(uuid())
+  email        String                 @unique
+  name         String
+  isBlocked    Boolean                @default(false)
+  notes        String?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  tickets       Ticket[]
+  verifications CustomerVerification[]
+
+  @@index([email])
+}
+
+model CustomerVerification {
+  id         String    @id @default(uuid())
+  customerId String
+  ticketId   String?
+  token      String    @unique
+  code       String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  ticket     Ticket?   @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  @@index([token])
+  @@index([code])
+}
+
+model Ticket {
+  id                     String                @id @default(uuid())
+  reference              String                @unique
+  projectId              String
+  customerId             String
+  assignedAdminId        String?
+  subject                String
+  description            String
+  status                 String                @default("new")
+  priority               String                @default("normal")
+  category               String                @default("General")
+  firstResponseAt        DateTime?
+  resolvedAt             DateTime?
+  closedAt               DateTime?
+  lastCustomerActivityAt DateTime              @default(now())
+  lastAdminActivityAt    DateTime?
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+
+  project                Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  customer               Customer              @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  assignedAdmin          ExternalAdminMapping? @relation(fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  messages               TicketMessage[]
+  attachments            TicketAttachment[]
+  tags                   TicketTag[]
+  assignments            TicketAssignment[]
+  verifications          CustomerVerification[]
+  satisfaction           CustomerSatisfaction?
+  emailLogs              EmailLog[]
+
+  @@index([reference])
+  @@index([projectId])
+  @@index([customerId])
+  @@index([status])
+  @@index([priority])
+  @@index([createdAt])
+}
+
+model TicketMessage {
+  id          String                @id @default(uuid())
+  ticketId    String
+  senderType  String
+  senderName  String
+  senderEmail String
+  adminId     String?
+  body        String
+  isInternal  Boolean               @default(false)
+  createdAt   DateTime              @default(now())
+
+  ticket      Ticket                @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  admin       ExternalAdminMapping? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  attachments TicketAttachment[]
+
+  @@index([ticketId])
+  @@index([createdAt])
+}
+
+model TicketAttachment {
+  id           String         @id @default(uuid())
+  ticketId     String?
+  messageId    String?
+  fileName     String
+  originalName String
+  mimeType     String
+  fileSize     Int
+  filePath     String
+  storageType  String         @default("local")
+  uploadedBy   String         @default("customer")
+  createdAt    DateTime       @default(now())
+
+  ticket       Ticket?        @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message      TicketMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId])
+  @@index([messageId])
+}
+
+model TicketAssignment {
+  id         String                @id @default(uuid())
+  ticketId   String
+  adminId    String
+  assignedBy String?
+  assignedAt DateTime              @default(now())
+
+  ticket     Ticket                @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  admin      ExternalAdminMapping  @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([adminId])
+}
+
+model TicketTag {
+  id        String   @id @default(uuid())
+  ticketId  String
+  name      String
+  createdAt DateTime @default(now())
+
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, name])
+  @@index([name])
+}
+
+model EmailProvider {
+  id                String     @id @default(uuid())
+  name              String
+  type              String     @default("smtp")
+  host              String?
+  port              Int?
+  username          String?
+  encryptedPassword String?
+  encryptedApiKey   String?
+  encryption        String?    @default("tls")
+  fromName          String
+  fromEmail         String
+  replyTo           String?
+  isDefault         Boolean    @default(false)
+  isEnabled         Boolean    @default(true)
+  region            String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  projects          Project[]
+  emailLogs         EmailLog[]
+}
+
+model EmailTemplate {
+  id         String   @id @default(uuid())
+  eventKey   String   @unique
+  name       String
+  subject    String
+  bodyHtml   String
+  bodyText   String
+  theme      String   @default("minimal_light")
+  variables  String   @default("[]")
+  isDefault  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([eventKey])
+}
+
+model EmailLog {
+  id            String         @id @default(uuid())
+  providerId    String?
+  ticketId      String?
+  eventKey      String
+  recipient     String
+  subject       String
+  status        String         @default("queued")
+  errorMessage  String?
+  attempts      Int            @default(0)
+  lastAttemptAt DateTime?
+  messageId     String?
+  createdAt     DateTime       @default(now())
+
+  provider      EmailProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  ticket        Ticket?        @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([ticketId])
+  @@index([createdAt])
+}
+
+model EmailWebhookEvent {
+  id        String   @id @default(uuid())
+  provider  String
+  eventType String
+  payload   String
+  processed Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model CannedResponse {
+  id        String   @id @default(uuid())
+  projectId String?
+  title     String
+  shortcut  String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model AutomationRule {
+  id             String    @id @default(uuid())
+  projectId      String?
+  name           String
+  description    String?
+  trigger        String
+  conditions     String
+  actions        String
+  isEnabled      Boolean   @default(true)
+  executionCount Int       @default(0)
+  lastExecutedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  project        Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model KnowledgeCategory {
+  id          String             @id @default(uuid())
+  projectId   String?
+  name        String
+  slug        String             @unique
+  description String?
+  icon        String?
+  sortOrder   Int                @default(0)
+  createdAt   DateTime           @default(now())
+
+  articles    KnowledgeArticle[]
+
+  @@index([slug])
+}
+
+model KnowledgeArticle {
+  id              String            @id @default(uuid())
+  categoryId      String
+  projectId       String?
+  title           String
+  slug            String            @unique
+  content         String
+  isPublished     Boolean           @default(true)
+  keywords        String?
+  views           Int               @default(0)
+  helpfulCount    Int               @default(0)
+  notHelpfulCount Int               @default(0)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  category        KnowledgeCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  project         Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([slug])
+  @@index([categoryId])
+}
+
+model ActivityLog {
+  id         String                @id @default(uuid())
+  adminId    String?
+  action     String
+  targetType String
+  targetId   String?
+  details    String?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime              @default(now())
+
+  admin      ExternalAdminMapping? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([adminId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model Webhook {
+  id        String   @id @default(uuid())
+  projectId String?
+  url       String
+  secret    String
+  events    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model CustomerSatisfaction {
+  id          String   @id @default(uuid())
+  ticketId    String   @unique
+  rating      Int
+  feedback    String?
+  submittedAt DateTime @default(now())
+
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+model SystemSetting {
+  key         String   @id
+  value       String
+  type        String   @default("string")
+  description String?
+  updatedAt   DateTime @updatedAt
+}

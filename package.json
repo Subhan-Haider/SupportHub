@@ -1,0 +1,22 @@
+{
+  "name": "supporthub-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SupportHub — Self-hosted Multi-Project Customer Support & Ticket Platform",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "db:migrate": "cd backend && npx prisma migrate deploy",
+    "db:push": "cd backend && npx prisma db push",
+    "db:seed": "cd backend && npx ts-node prisma/seed.ts",
+    "db:switch:sqlite": "cd backend && npm run db:mode:sqlite",
+    "db:switch:postgres": "cd backend && npm run db:mode:pg"
+  },
+  "keywords": ["supporthub", "customer-support", "helpdesk", "ticketing", "multi-project"],
+  "author": "Subhan H Technologies",
+  "license": "UNLICENSED"
+}
