@@ -1,216 +1,268 @@
-# SupportHub - Production Self-Hosted Customer Support & Ticket Platform
+# SupportHub - Production Unified Single-Domain Customer Support Platform
 
 Hosted at: **[https://support.subhanh.com](https://support.subhanh.com)**
 
-SupportHub is a complete, production-ready, self-hosted customer support and contact management platform. It provides a frictionless public contact experience (no registration required for visitors) paired with a high-performance administrator dashboard that manages multiple websites, Android apps, and services under one centralized backend.
+SupportHub is an enterprise-grade, self-hosted customer support and ticket management platform. It operates under a **single unified domain architecture** (`https://support.subhanh.com`) where Nginx serves as the reverse proxy and high-performance static file web server, hosting both the React SPA frontend and the Node.js Express API with zero subdomain fragmentation and zero route conflicts.
 
 ---
 
-## 1. System Architecture
+## 1. Single-Domain Architecture (`https://support.subhanh.com`)
 
 ```mermaid
 flowchart TD
-    Visitor[Public Visitor / Android App] -->|HTTPS POST| PublicForm[Contact Form / REST API]
-    PublicForm -->|X-Project-Key| SupportBackend[SupportHub Backend API]
-    
-    subgraph SupportHub Platform
-        SupportBackend --> AuthEngine[LootOps Identity Gateway]
-        SupportBackend --> DB[(PostgreSQL 16 / Prisma)]
-        SupportBackend --> EmailEngine[Email Provider Adapter]
-        SupportBackend --> AttachmentStorage[Private Disk Storage]
-        SupportBackend --> AutomationRules[Automation Engine]
-        
-        AdminDashboard[React + Tailwind Admin Dashboard] -->|JWT Session / HttpOnly Cookie| SupportBackend
+    Client[Browser / Visitor / Mobile App] -->|HTTPS :443| Nginx[Nginx Reverse Proxy & Static Web Server]
+
+    subgraph Host / Docker Network [Private Internal Network - No Public DB/Redis Ports]
+        Nginx -->|/assets/* & Static Files| StaticDist[Directly Served: frontend/dist]
+        Nginx -->|SPA Routes /, /admin, /ticket/*| ReactRouter[React Router Fallback: index.html]
+        Nginx -->|/api/v1/*, /api/docs, /api/health| Backend[Backend API :4000 Express + Node.js]
+
+        Backend --> DB[(PostgreSQL 16 - Port 5432 Internal Only)]
+        Backend --> RedisCache[(Redis 7 - Port 6379 Internal Only)]
+        Backend --> Storage[Local File Uploads /app/uploads]
     end
 
-    AuthEngine -->|Verify Credentials| LootOps[https://server.lootops.me]
-    EmailEngine -->|SMTP / Gmail / Resend / SES| MailServer[Customer & Admin Inboxes]
+    Backend -->|SSO Verification| LootOps[https://server.lootops.me]
+    Backend -->|Transactional SMTP / 3-Day OTP| MailServer[Customer & Admin Inboxes]
 ```
 
-### Technology Stack
-- **Frontend**: React 19, Vite, TypeScript, Tailwind CSS, Lucide React, React Router v7, TanStack Query, React Hook Form, Zod.
-- **Backend**: Node.js, Express.js REST API, TypeScript, Prisma ORM 5.
-- **Database**: PostgreSQL 16 (with instant SQLite switch mode for zero-dependency local testing).
-- **Email Delivery**: Nodemailer, SMTP, Gmail integration, Resend, SendGrid, Amazon SES adapters with AES-256-GCM credential encryption.
-- **Authentication**: Existing external LootOps SSO (`https://server.lootops.me`) with local role mapping and allowlist.
-- **Deployment**: Docker, Docker Compose, Nginx Reverse Proxy with Let's Encrypt SSL.
+### Key Architectural Standards
+1. **Single Public Domain**: Both frontend and backend live strictly under `https://support.subhanh.com`. No separate `api.subhanh.com` or `app.subhanh.com` subdomains.
+2. **Direct Static Serving**: Nginx directly serves the production frontend bundle (`frontend/dist`) with gzip compression and 1-year immutable caching on hashed assets.
+3. **Internalized Backend**: The Node.js Express API runs internally on port `4000` (listening on `127.0.0.1` or the private Docker bridge network). Port 4000 is **never** exposed to the public internet.
+4. **Internalized Database & Cache**: PostgreSQL (port 5432) and Redis (port 6379) are strictly bound to internal networks with passwords. No public port mapping.
+5. **Relative API Calls**: The frontend uses relative URLs (e.g. `/api/v1/tickets`, `/api/v1/auth/login`) so cookies and CORS remain frictionless in all environments.
+6. **3-Day Persistent Sessions**: Customer email OTP verification issues 72-hour authentication cookies (`supporthub_tkt_{ref}`) allowing returning visitors to view tickets without re-verifying.
 
 ---
 
-## 2. Application Routes
+## 2. URL & Route Mapping
 
-### Public Routes
-- `/` - Centered, professional "Get in Touch" contact form with optional file attachments (drag & drop), honeypot spam protection, and rate limiting.
-- `/success` - Confirmation screen with unique ticket reference (e.g. `TKT-20261031-0001`).
-- `/ticket/:reference` - Secure customer ticket tracking and conversation portal (requires 6-digit email OTP verification; internal staff notes are strictly hidden).
-- `/privacy` - Privacy policy.
-- `/terms` - Terms of service.
+Nginx routes incoming traffic by prefix so frontend and backend routes never conflict:
 
-### Admin Dashboard Routes
-- `/admin` - Professional administrator login (authenticates against `server.lootops.me`).
-- `/admin/dashboard` - SaaS analytics dashboard with real KPI metrics, volume trends, SLA response times, and recent activity.
-- `/admin/tickets` - Complete ticket management table with search, status/priority/project filters, sorting, bulk actions, and CSV export.
-- `/admin/tickets/:id` - Conversation thread, customer details, public reply editor (sends real email), internal private notes, tag manager.
-- `/admin/inbox` - Two-panel dedicated support inbox.
-- `/admin/customers` - Customer directory with ticket histories, customer notes, address blocking, and CSV export.
-- `/admin/projects` - Multi-project manager (create projects, rotate publishable keys `pk_...` and secrets `sk_...`).
-- `/admin/email-templates` - Email template manager with 11 event templates and 4 visual themes (Minimal Light, Modern Business, Premium Dark, Corporate Blue).
-- `/admin/email-providers` - Add/edit SMTP, Gmail, Resend, SendGrid, and SES adapters with live test connection and delivery logs.
-- `/admin/automation` - Automated routing, auto-tagging, priority escalation, and reminder rules.
-- `/admin/team` - Staff member role and external LootOps UID mapping.
-- `/admin/analytics` - Deep calculated analytics, agent performance breakdown, and reports.
-- `/admin/activity` - Immutable administrator audit logs.
-- `/admin/api` - Interactive REST API documentation and copyable code snippets for React, HTML, Android Kotlin, and cURL.
-- `/admin/settings` - System-wide platform settings, upload limits, and spam protection thresholds.
-
----
-
-## 3. External LootOps Authentication Integration
-
-SupportHub leverages the existing LootOps identity service:
-- **Base URL**: `https://server.lootops.me`
-- **Login Endpoint**: `POST /auth/login`
-- **Profile Verification**: `GET /auth/me` with `Authorization: Bearer <token>`
-- **Password Reset**: `POST /auth/forgot-password`
-
-### Security Enforcement
-1. **Server-Side Allowlist**: Only users matching `ADMIN_ALLOWED_ROLES` (e.g. `admin,superadmin,owner,support`) or the `INITIAL_SUPERADMIN_EMAIL` are granted access.
-2. **Local Permission Mapping**: Permissions (`super_admin`, `admin`, `support_agent`, `read_only`) and project assignments are managed independently inside SupportHub.
-3. **Session Cookies**: Authenticated sessions issue an encrypted SupportHub JWT stored in a secure HttpOnly cookie.
+| Route Pattern | Target Service | Handler / Purpose |
+| :--- | :--- | :--- |
+| `/` | Frontend SPA | Public "Get in Touch" contact form with drag-and-drop attachments |
+| `/success` | Frontend SPA | Submission confirmation with unique reference (e.g. `TKT-20261031-0001`) |
+| `/ticket/:reference` | Frontend SPA | Customer ticket tracking portal & conversation thread (3-day cookie access) |
+| `/ticket/lookup` | Frontend SPA | Reference lookup & 6-digit email OTP verification |
+| `/privacy` | Frontend SPA | Privacy Policy |
+| `/terms` | Frontend SPA | Terms of Service |
+| `/admin` | Frontend SPA | Administrator Login portal |
+| `/admin/dashboard` | Frontend SPA | SaaS KPI metrics, ticket volume charts, response times |
+| `/admin/tickets` | Frontend SPA | Search, filters, bulk operations, CSV export |
+| `/admin/tickets/:id` | Frontend SPA | Conversation thread, customer details, public reply, internal notes |
+| `/admin/inbox` | Frontend SPA | Split-pane high-volume agent inbox |
+| `/admin/customers` | Frontend SPA | Customer profiles, ticket history, blocking |
+| `/admin/projects` | Frontend SPA | Multi-project API keys (`pk_live_...`, `sk_live_...`) |
+| `/admin/email-templates` | Frontend SPA | 11 transactional email templates with live preview |
+| `/admin/email-providers` | Frontend SPA | SMTP, Gmail, Resend, SendGrid, Amazon SES config |
+| `/admin/automation` | Frontend SPA | SLA escalation, auto-tagging, routing rules |
+| `/admin/settings` | Frontend SPA | Brand identity, system settings |
+| `/assets/*` | Nginx Static | Direct static file cache (`Cache-Control: public, max-age=31536000, immutable`) |
+| `/api/v1/*` | Backend :4000 | Production REST API (Tickets, Auth, Projects, Messages, Attachments) |
+| `/api/docs` | Backend :4000 | Interactive OpenAPI 3.0 Swagger UI documentation |
+| `/api/health` | Backend :4000 | Docker & uptime monitoring health check |
 
 ---
 
-## 4. External Website & Android Integration
+## 3. Production Deployment with Docker Compose (Recommended)
 
-Any web application or mobile app can submit tickets directly into SupportHub using publishable project keys.
+### Prerequisites
+- Linux VPS (Ubuntu 22.04 / 24.04 LTS or Debian 12 recommended)
+- Docker Engine v24+ and Docker Compose v2+
+- DNS `A` record pointing `support.subhanh.com` to your server's public IP
 
-### Example: React / Next.js
-```javascript
-const response = await fetch("https://support.subhanh.com/api/v1/tickets", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "X-Project-Key": "pk_live_supporthub_primary_9021"
-  },
-  body: JSON.stringify({
-    name: "John Doe",
-    email: "john@example.com",
-    subject: "Website question",
-    description: "I need help with my account.",
-    category: "Technical Issue"
-  })
-});
-
-const result = await response.json();
-console.log("Created Ticket Reference:", result.reference);
-```
-
-### Example: Android Kotlin (OkHttp)
-```kotlin
-val payload = JSONObject().apply {
-    put("name", "Alex Rivera")
-    put("email", "alex@example.com")
-    put("subject", "Android Build Bug")
-    put("description", "Error code 4012 during sync.")
-}
-
-val request = Request.Builder()
-    .url("https://support.subhanh.com/api/v1/tickets")
-    .addHeader("Content-Type", "application/json")
-    .addHeader("X-Project-Key", "pk_live_lootdrop_app_9921")
-    .post(payload.toString().toRequestBody("application/json".toMediaType()))
-    .build()
-
-val response = client.newCall(request).execute()
-```
-
----
-
-## 5. Production Deployment
-
-### 1. Configure DNS
-Add an `A` record pointing `support.subhanh.com` to your server's public IP address.
-
-### 2. Environment Variables
-Copy `.env.example` to `.env`:
+### Step 1: Clone Repository & Configure Environment
 ```bash
+git clone https://github.com/subhanh/support.git /var/www/supporthub
+cd /var/www/supporthub
+
+# Create production environment file from template
 cp .env.example .env
 ```
-Fill in your database credentials, session secrets, and SMTP configuration:
-```ini
-DATABASE_URL="postgresql://postgres:secure_password@db:5432/supporthub?schema=public"
-POSTGRES_PASSWORD="secure_password"
-SESSION_SECRET="generate_32_char_random_secret_here"
-ENCRYPTION_KEY="generate_64_hex_chars_here_for_aes_256_gcm"
-AUTH_API_URL="https://server.lootops.me"
-ADMIN_ALLOWED_ROLES="admin,superadmin,owner,support"
-INITIAL_SUPERADMIN_EMAIL="admin@lootops.me"
+
+Edit `.env` and configure your credentials:
+```bash
+nano .env
+```
+Generate secure random keys for `SESSION_SECRET` and `ENCRYPTION_KEY`:
+```bash
+# 32-character secret for session signing:
+openssl rand -hex 32
+
+# 64-hex-character secret for AES-256 database credential encryption:
+openssl rand -hex 32
 ```
 
-### 3. Launch with Docker Compose
+### Step 2: Initial Let's Encrypt SSL Certificate Setup
+Before running the full HTTPS container, obtain your initial certificate using Certbot:
+```bash
+# 1. Temporarily create webroot folder for ACME challenge
+mkdir -p /var/www/certbot
+
+# 2. Run certbot in standalone mode or webroot
+sudo docker run -it --rm --name certbot \
+  -v "supporthub_certbot_conf:/etc/letsencrypt" \
+  -v "supporthub_certbot_www:/var/www/certbot" \
+  -p 80:80 \
+  certbot/certbot certonly --standalone \
+  -d support.subhanh.com \
+  --email support@subhan.tech \
+  --agree-tos --no-eff-email
+```
+
+### Step 3: Build & Launch Docker Stack
 ```bash
 docker compose up -d --build
 ```
-This starts:
-- PostgreSQL 16 on port 5432
-- SupportHub Backend API on port 4000
-- SupportHub Frontend on port 8080
-- Optional Redis on port 6379
+This automatically:
+1. Compiles the React + Vite frontend bundle inside the `nginx` container and serves it directly.
+2. Compiles TypeScript and runs database migrations on PostgreSQL inside `backend`.
+3. Launches PostgreSQL 16 and Redis 7 on private internal networks.
+4. Starts automated Let's Encrypt renewal through `certbot`.
 
-### 4. Nginx Reverse Proxy & SSL Setup
-Copy `nginx/support.subhanh.com.conf` to `/etc/nginx/sites-available/support.subhanh.com.conf`:
+Verify running containers:
 ```bash
+docker compose ps
+```
+
+### Step 4: Seed Initial Administrator & Default Data
+```bash
+docker compose exec backend npx ts-node prisma/seed.ts
+```
+
+Access SupportHub at: **`https://support.subhanh.com`**
+
+---
+
+## 4. Standalone Host Nginx + Node.js Deployment (Alternative)
+
+If you prefer running Nginx on the host operating system with PM2:
+
+### Step 1: Install Dependencies & Build Applications
+```bash
+cd /var/www/supporthub
+
+# 1. Build Frontend
+cd frontend
+npm ci
+npm run build
+# Output is located at /var/www/supporthub/frontend/dist
+
+# 2. Build Backend
+cd ../backend
+npm ci
+node scripts/switch-db.js postgres
+npx prisma generate
+npm run build
+# Output is located at /var/www/supporthub/backend/dist
+```
+
+### Step 2: Run Database Migrations
+```bash
+cd /var/www/supporthub/backend
+npx prisma db push
+npx ts-node prisma/seed.ts
+```
+
+### Step 3: Start Backend with PM2
+```bash
+sudo npm install -g pm2
+pm2 start dist/server.js --name "supporthub-api"
+pm2 save
+pm2 startup
+```
+
+### Step 4: Configure Host Nginx & Let's Encrypt
+```bash
+# Copy host Nginx configuration
+sudo cp /var/www/supporthub/nginx/support.subhanh.com.host.conf /etc/nginx/sites-available/support.subhanh.com.conf
 sudo ln -s /etc/nginx/sites-available/support.subhanh.com.conf /etc/nginx/sites-enabled/
+
+# Issue Let's Encrypt SSL certificate
 sudo certbot --nginx -d support.subhanh.com
-sudo nginx -t && sudo systemctl reload nginx
+
+# Test and reload Nginx
+sudo nginx -t
+sudo systemctl reload nginx
 ```
 
 ---
 
-## 6. Local Development Quickstart
+## 5. Security & Production Hardening
 
-1. **Install dependencies**:
-   ```bash
-   npm run install:all
-   ```
+### Nginx Security Headers
+Every response from `https://support.subhanh.com` includes strict production headers:
+```nginx
+add_header X-Frame-Options "SAMEORIGIN" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-XSS-Protection "1; mode=block" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+```
 
-2. **Initialize Database** (Pre-seeded with rich sample tickets, projects, and templates):
-   ```bash
-   npm run db:switch:sqlite
-   npm run db:push
-   npm run db:seed
-   ```
+### Upload Protection & Size Limits
+- Nginx allows file uploads up to `50M` (`client_max_body_size 50M;`).
+- Backend Multer middleware limits individual attachments to `15MB` with maximum `5` files per submission.
+- File extensions are restricted to: `.png, .jpg, .jpeg, .webp, .pdf, .txt, .docx, .zip`.
+- Stored uploads use cryptographically randomized UUID names and are served exclusively via the authenticated `/api/v1/attachments/:id` endpoint.
 
-3. **Start Development Servers**:
-   - Backend:
-     ```bash
-     npm run dev:backend
-     ```
-     API runs on `http://localhost:4000`
-   - Frontend:
-     ```bash
-     npm run dev:frontend
-     ```
-     Client runs on `http://localhost:5173`
-
-4. **Sign In**:
-   - URL: `http://localhost:5173/admin`
-   - Email: `admin@lootops.me`
-   - Password: `admin123` (or your LootOps password)
+### Internal Database Privacy
+PostgreSQL and Redis services have **no exposed ports** to the host. They are accessible exclusively via internal Docker network hostnames (`db:5432` and `redis:6379`).
 
 ---
 
-## 7. Database Backup and Restore
+## 6. Maintenance, Backups & Operations
 
-### Automated PostgreSQL Backup
+### Database Backup
+Run a compressed backup of the PostgreSQL database:
 ```bash
-docker exec -t supporthub_postgres pg_dump -U postgres -d supporthub -F c -b -v -f /tmp/supporthub_backup.dump
-docker cp supporthub_postgres:/tmp/supporthub_backup.dump ./backups/supporthub_$(date +%Y%m%d_%H%M%S).dump
+docker exec -t supporthub_postgres pg_dump -U postgres -d supporthub -F c -b -v -f /tmp/backup.dump
+docker cp supporthub_postgres:/tmp/backup.dump ./backups/supporthub_$(date +%Y%m%d_%H%M%S).dump
+docker exec -t supporthub_postgres rm /tmp/backup.dump
 ```
 
-### Restore Database
+#### Automated Daily Backup Cron Job
+Add to `crontab -e`:
 ```bash
-docker cp ./backups/supporthub_backup.dump supporthub_postgres:/tmp/restore.dump
+0 2 * * * cd /var/www/supporthub && mkdir -p backups && docker exec -t supporthub_postgres pg_dump -U postgres -d supporthub -F c -b -f /tmp/db.dump && docker cp supporthub_postgres:/tmp/db.dump ./backups/supporthub_$(date +\%Y\%m\%d).dump && find ./backups -type f -mtime +30 -delete
+```
+
+### Database Restore
+```bash
+docker cp ./backups/supporthub_20261101.dump supporthub_postgres:/tmp/restore.dump
 docker exec -t supporthub_postgres pg_restore -U postgres -d supporthub -v /tmp/restore.dump
+docker exec -t supporthub_postgres rm /tmp/restore.dump
 ```
 
+### Zero-Downtime Application Restart
+```bash
+# Pull new git updates
+git pull origin master
+
+# Rebuild frontend and backend containers
+docker compose up -d --build --no-deps backend nginx
+```
+
+### Inspect Container Logs
+```bash
+# Nginx access & error logs
+docker compose logs -f nginx
+
+# Backend API logs
+docker compose logs -f backend
+
+# PostgreSQL logs
+docker compose logs -f db
+```
+
+---
+
+## 7. Interactive API Documentation
+
+SupportHub provides complete interactive OpenAPI documentation:
+- **Interactive Swagger UI**: `https://support.subhanh.com/api/docs`
+- **Machine-Readable OpenAPI Spec**: `https://support.subhanh.com/api/v1/docs`
+
+External websites, mobile applications, and backend systems can integrate with SupportHub by submitting tickets to `POST https://support.subhanh.com/api/v1/tickets` using their project's publishable API key (`X-Project-Key`).

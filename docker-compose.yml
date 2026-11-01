@@ -1,24 +1,51 @@
+# ==============================================================================
+# SupportHub Production Docker Compose Stack
+# Unified Single Domain: https://support.subhanh.com
+# ==============================================================================
+
 services:
-  # PostgreSQL Database
+  # ----------------------------------------------------------------------------
+  # 1. PostgreSQL Database (Internal - Ports NEVER exposed publicly)
+  # ----------------------------------------------------------------------------
   db:
     image: postgres:16-alpine
     container_name: supporthub_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_secure_password_here}
       POSTGRES_DB: ${POSTGRES_DB:-supporthub}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+    networks:
+      - supporthub_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-supporthub}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  # SupportHub Backend API
+  # ----------------------------------------------------------------------------
+  # 2. Redis Cache & Job Queue (Internal - Ports NEVER exposed publicly)
+  # ----------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: supporthub_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_secure_password_here}
+    volumes:
+      - redis_data:/data
+    networks:
+      - supporthub_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redis_secure_password_here}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ----------------------------------------------------------------------------
+  # 3. SupportHub Backend API (Internal on port 4000 - Proxied by Nginx)
+  # ----------------------------------------------------------------------------
   backend:
     build:
       context: ./backend
@@ -28,58 +55,96 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+    expose:
+      - "4000"
     environment:
       NODE_ENV: production
       PORT: 4000
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-supporthub}?schema=public
-      APP_URL: ${APP_URL:-https://support.subhanh.com}
-      API_URL: ${API_URL:-https://support.subhanh.com/api}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres_secure_password_here}@db:5432/${POSTGRES_DB:-supporthub}?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD:-redis_secure_password_here}@redis:6379
+      APP_URL: https://support.subhanh.com
+      API_URL: https://support.subhanh.com/api
       AUTH_API_URL: ${AUTH_API_URL:-https://server.lootops.me}
       ADMIN_ALLOWED_ROLES: ${ADMIN_ALLOWED_ROLES:-admin,superadmin,owner,support}
       INITIAL_SUPERADMIN_EMAIL: ${INITIAL_SUPERADMIN_EMAIL:-admin@lootops.me}
       SESSION_SECRET: ${SESSION_SECRET}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      JWT_ISSUER: ${JWT_ISSUER:-lootops.me}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-supporthub}
+      SMTP_ENABLED: ${SMTP_ENABLED:-true}
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASSWORD}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
-      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-support@subhanh.com}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-support@subhan.tech}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-SupportHub}
       UPLOAD_DIR: /app/uploads
+      MAX_FILE_SIZE: 15728640
+      MAX_FILES_COUNT: 5
     volumes:
       - uploads_data:/app/uploads
-    ports:
-      - "4000:4000"
+    networks:
+      - supporthub_net
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:4000/api/health"]
+      test: ["CMD-SHELL", "curl -f http://localhost:4000/api/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
 
-  # SupportHub Frontend
-  frontend:
+  # ----------------------------------------------------------------------------
+  # 4. Nginx Reverse Proxy & Frontend Server (Only Public Entrypoint: 80 & 443)
+  # ----------------------------------------------------------------------------
+  nginx:
     build:
-      context: ./frontend
-      dockerfile: ../docker/Dockerfile.frontend
-    container_name: supporthub_frontend
+      context: .
+      dockerfile: docker/Dockerfile.nginx
+    container_name: supporthub_nginx
     restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
     depends_on:
       - backend
-    ports:
-      - "8080:80"
+    volumes:
+      - ./nginx/support.subhanh.com.conf:/etc/nginx/conf.d/default.conf:ro
+      - certbot_conf:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    networks:
+      - supporthub_net
 
-  # Optional Redis Cache / Queue
-  redis:
-    image: redis:7-alpine
-    container_name: supporthub_redis
+  # ----------------------------------------------------------------------------
+  # 5. Let's Encrypt Certbot (Automated SSL Certificate Renewal)
+  # ----------------------------------------------------------------------------
+  certbot:
+    image: certbot/certbot:latest
+    container_name: supporthub_certbot
     restart: unless-stopped
     volumes:
-      - redis_data:/data
-    ports:
-      - "6379:6379"
+      - certbot_conf:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew --quiet; sleep 12h & wait $${!}; done;'"
+    networks:
+      - supporthub_net
 
+# ------------------------------------------------------------------------------
+# Persistent Volumes & Private Internal Network
+# ------------------------------------------------------------------------------
 volumes:
   postgres_data:
-  uploads_data:
+    name: supporthub_postgres_data
   redis_data:
+    name: supporthub_redis_data
+  uploads_data:
+    name: supporthub_uploads_data
+  certbot_conf:
+    name: supporthub_certbot_conf
+  certbot_www:
+    name: supporthub_certbot_www
 
+networks:
+  supporthub_net:
+    name: supporthub_internal_network
+    driver: bridge

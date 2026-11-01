@@ -24,7 +24,7 @@ import {
   FileText,
   AlertCircle,
   ArrowLeft,
-  User,
+  ArrowRight,
   X,
   Search,
   Mail,
@@ -372,20 +372,24 @@ export function TicketTrackingPage() {
 
             {/* Active Verified Sessions Section (3-day remembered sessions) */}
             {activeSessions.length > 0 && (
-              <div className="mb-6 p-4 rounded-xl bg-emerald-50/90 border border-emerald-200/90 shadow-2xs">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    Active 3-Day Verified Sessions
-                  </span>
-                  <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-200/70 px-2 py-0.5 rounded-full">
-                    No OTP needed
-                  </span>
+              <section className="mb-6 overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm">
+                <div className="flex items-start gap-3 border-b border-emerald-100 bg-emerald-50/70 px-4 py-3.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-700 ring-1 ring-emerald-100">
+                    <ShieldCheck className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-slate-900">Verified tickets</h3>
+                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                        {activeSessions.length} ready
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                      Open a ticket without requesting another code.
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[11px] text-emerald-800/90 mb-3 leading-relaxed">
-                  Your email is already verified for the following ticket(s). Click to open instantly:
-                </p>
-                <div className="space-y-2">
+                <div className="space-y-2 p-3">
                   {activeSessions.map((s) => (
                     <button
                       key={s.reference}
@@ -395,25 +399,26 @@ export function TicketTrackingPage() {
                         if (s.email) setEmail(s.email);
                         loadTicket(s.reference, s.token);
                       }}
-                      className="w-full flex items-center justify-between px-3.5 py-2.5 bg-white rounded-lg border border-emerald-200 hover:border-emerald-500 hover:shadow-xs transition-all text-left cursor-pointer group"
+                      aria-label={`Open ticket ${s.reference}${s.subject ? `: ${s.subject}` : ''}`}
+                      className="group flex min-h-[58px] w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left transition-all hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                     >
-                      <div className="truncate pr-2">
-                        <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-emerald-700">
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate font-mono text-xs font-bold text-slate-900 group-hover:text-emerald-700">
                           {s.reference}
                         </span>
                         {s.subject && (
-                          <span className="text-[11px] text-slate-500 ml-2 truncate">
-                            — {s.subject}
+                          <span className="mt-0.5 block truncate text-xs text-slate-500">
+                            {s.subject}
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-bold text-emerald-600 group-hover:text-emerald-700 flex items-center gap-1 shrink-0">
-                        Open &rarr;
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+                        <ArrowRight className="h-4 w-4" />
                       </span>
                     </button>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
             <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
@@ -698,9 +703,12 @@ export function TicketTrackingPage() {
                               <span>{msg.senderName?.trim()?.charAt(0)?.toUpperCase() || 'S'}</span>
                             )
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-slate-100 text-slate-600 font-semibold text-xs">
-                              {msg.senderName?.trim()?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />}
-                            </div>
+                            <img
+                              src="/default-avatar.svg"
+                              alt=""
+                              className="h-full w-full object-cover"
+                              aria-hidden="true"
+                            />
                           )}
                         </div>
                         <div>

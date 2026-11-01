@@ -1,3 +1,8 @@
+# ==============================================================================
+# SupportHub Production Backend Dockerfile
+# Node.js + Express + TypeScript + Prisma + PostgreSQL
+# ==============================================================================
+
 FROM node:22-alpine AS builder
 
 WORKDIR /app
@@ -5,41 +10,47 @@ WORKDIR /app
 # Install dependencies
 COPY package*.json ./
 COPY prisma ./prisma/
+COPY scripts ./scripts/
 
 RUN npm ci
 
-# Generate Prisma Client
-RUN npx prisma generate
+# Activate PostgreSQL Prisma schema
+RUN node scripts/switch-db.js postgres
 
-# Copy source and build
+# Copy application source & compile TypeScript
 COPY . .
 RUN npm run build
 
-# Production image
+# ------------------------------------------------------------------------------
+# Production Runtime Stage
+# ------------------------------------------------------------------------------
 FROM node:22-alpine AS runner
 
 WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Install openssl for Prisma
-RUN apk add --no-cache openssl
+# Install openssl & curl for Prisma and Docker health checks
+RUN apk add --no-cache openssl curl
 
 COPY package*.json ./
 COPY prisma ./prisma/
+COPY scripts ./scripts/
 
-RUN npm ci --only=production
+RUN npm ci --omit=dev
+RUN node scripts/switch-db.js postgres
 
+# Copy compiled JavaScript & generated Prisma client
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 
-# Uploads directory
+# Setup persistent uploads directory
 RUN mkdir -p /app/uploads && chown -R node:node /app
 
 USER node
 
+# Internal port only (reverse-proxied via Nginx)
 EXPOSE 4000
 
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]
-
+CMD ["sh", "-c", "npx prisma db push --accept-data-loss && node dist/server.js"]
