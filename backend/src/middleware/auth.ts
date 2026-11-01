@@ -116,11 +116,21 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
   }
 }
 
-/**
- * Role-based access control middleware (permissive: all authenticated users have full access)
- */
-export function requireRole(_allowedRoles?: string[]) {
-  return (_req: Request, _res: Response, next: NextFunction) => {
+/** Restrict a route to authenticated administrators with one of the listed roles. */
+export function requireRole(allowedRoles: string[] = []) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.admin) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Authentication required.' },
+      });
+    }
+    if (!allowedRoles.includes(req.admin.role)) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN', message: 'Your administrator role cannot perform this action.' },
+      });
+    }
     return next();
   };
 }

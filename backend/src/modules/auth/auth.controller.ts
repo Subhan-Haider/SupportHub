@@ -80,9 +80,8 @@ export async function forgotPasswordHandler(req: Request, res: Response, next: N
     const { email } = forgotPasswordSchema.parse(req.body);
     const result = await authService.forgotPassword(email);
     return res.json({
-      success: true,
-      message: 'If the email exists, a password reset email has been dispatched via LootOps.',
-      data: result,
+      success: result.success,
+      message: result.message,
     });
   } catch (err: any) {
     next(err);
@@ -117,8 +116,47 @@ export async function getTeamMembersHandler(req: Request, res: Response, next: N
       });
     }
 
-    const members = await authService.getTeamMembers();
+    const members = await authService.getTeamMembers(req.admin.role === 'super_admin');
     return res.json({ success: true, members });
+  } catch (err: any) {
+    next(err);
+  }
+}
+
+export async function updateTeamMemberHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.admin) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      });
+    }
+
+    const updates = z.object({
+      role: z.enum(['super_admin', 'admin', 'support_agent', 'read_only']).optional(),
+      isActive: z.boolean().optional(),
+    }).refine((value) => value.role !== undefined || value.isActive !== undefined, {
+      message: 'Choose a role or account status to update.',
+    }).parse(req.body);
+
+    const member = await authService.updateTeamMember(req.admin.adminId, req.params.id, updates);
+    return res.json({ success: true, member });
+  } catch (err: any) {
+    next(err);
+  }
+}
+
+export async function deleteTeamMemberHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.admin) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      });
+    }
+
+    await authService.deleteTeamMember(req.admin.adminId, req.params.id);
+    return res.json({ success: true });
   } catch (err: any) {
     next(err);
   }

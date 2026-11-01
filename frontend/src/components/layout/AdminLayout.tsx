@@ -176,6 +176,7 @@ export function AdminLayout() {
     {
       title: 'MANAGEMENT',
       items: [
+        ...(admin?.role === 'super_admin' ? [{ label: 'Team', path: '/admin/team', icon: UserCheck }] : []),
         { label: 'Projects', path: '/admin/projects', icon: FolderGit2 },
         { label: 'Automation', path: '/admin/automation', icon: Zap },
         { label: 'Email Templates', path: '/admin/email-templates', icon: Mail },

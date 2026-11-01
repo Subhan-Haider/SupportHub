@@ -15,7 +15,7 @@ import {
   exportTicketsCsvHandler,
 } from './tickets.controller';
 import { upload } from '../attachments/storage.service';
-import { authenticateAdmin } from '../../middleware/auth';
+import { authenticateAdmin, requireRole } from '../../middleware/auth';
 import { ticketSubmissionLimiter, checkHoneypot, verificationLimiter } from '../../middleware/rateLimiter';
 
 const router = Router();
@@ -38,11 +38,11 @@ router.post('/:reference/messages', upload.array('attachments', 5), addCustomerR
 router.get('/admin/list', authenticateAdmin, listTicketsAdminHandler);
 router.get('/admin/export/csv', authenticateAdmin, exportTicketsCsvHandler);
 router.get('/admin/:id', authenticateAdmin, getTicketByIdAdminHandler);
-router.patch('/admin/:id', authenticateAdmin, updateTicketAdminHandler);
-router.post('/admin/:id/replies', authenticateAdmin, upload.array('attachments', 5), addAdminReplyHandler);
-router.post('/admin/:id/notes', authenticateAdmin, upload.array('attachments', 5), addInternalNoteHandler);
-router.post('/admin/bulk', authenticateAdmin, bulkActionAdminHandler);
-router.delete('/admin/:id', authenticateAdmin, deleteTicketAdminHandler);
+router.patch('/admin/:id', authenticateAdmin, requireRole(['super_admin', 'admin', 'support_agent']), updateTicketAdminHandler);
+router.post('/admin/:id/replies', authenticateAdmin, requireRole(['super_admin', 'admin', 'support_agent']), upload.array('attachments', 5), addAdminReplyHandler);
+router.post('/admin/:id/notes', authenticateAdmin, requireRole(['super_admin', 'admin', 'support_agent']), upload.array('attachments', 5), addInternalNoteHandler);
+router.post('/admin/bulk', authenticateAdmin, requireRole(['super_admin', 'admin', 'support_agent']), bulkActionAdminHandler);
+router.delete('/admin/:id', authenticateAdmin, requireRole(['super_admin', 'admin']), deleteTicketAdminHandler);
 
 export default router;
 

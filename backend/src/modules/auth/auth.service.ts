@@ -217,18 +217,20 @@ export class AuthService {
     try {
       const response = await fetch(`${env.AUTH_API_URL}/auth/forgot-password`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Origin': 'http://localhost:5173',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
-      return await response.json();
-    } catch (err: any) {
+      const result = await response.json().catch(() => ({})) as { success?: boolean; message?: string };
+      if (!response.ok || result.success === false) {
+        throw new Error(result.message || 'The password reset service could not process this request.');
+      }
       return {
         success: true,
-        message: 'If an account exists with this email in LootOps, a password reset link has been dispatched.',
+        message: result.message || 'If an account exists with this email, password reset instructions have been sent.',
       };
+    } catch (err: any) {
+      logger.error(`Password reset request failed: ${err.message}`);
+      throw new Error(err.message || 'Could not reach the password reset service. Please try again.');
     }
   }
 
@@ -431,6 +433,26 @@ export class AuthService {
       },
       select: { id: true, name: true, email: true, role: true, avatarUrl: true, isActive: true, lastLoginAt: true },
     });
+  }
+
+  async deleteTeamMember(currentAdminId: string, targetAdminId: string) {
+    if (targetAdminId === currentAdminId) {
+      throw new Error('You cannot remove your own administrator account.');
+    }
+
+    const target = await prisma.externalAdminMapping.findUnique({ where: { id: targetAdminId } });
+    if (!target) throw new Error('Team member not found');
+
+    if (target.role === 'super_admin' && target.isActive) {
+      const otherActiveSuperAdmins = await prisma.externalAdminMapping.count({
+        where: { id: { not: target.id }, role: 'super_admin', isActive: true },
+      });
+      if (otherActiveSuperAdmins === 0) {
+        throw new Error('At least one active super administrator must remain.');
+      }
+    }
+
+    await prisma.externalAdminMapping.delete({ where: { id: target.id } });
   }
 
   /**

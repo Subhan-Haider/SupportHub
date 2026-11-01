@@ -26,6 +26,7 @@ import { AnalyticsPage } from './pages/admin/AnalyticsPage';
 import { ActivityLogsPage } from './pages/admin/ActivityLogsPage';
 import { ApiIntegrationPage } from './pages/admin/ApiIntegrationPage';
 import { SettingsPage } from './pages/admin/SettingsPage';
+import { TeamPage } from './pages/admin/TeamPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 
 export function App() {
@@ -57,7 +58,7 @@ export function App() {
             <Route path="email-templates" element={<EmailTemplatesPage />} />
             <Route path="email-providers" element={<EmailProvidersPage />} />
             <Route path="automation" element={<AutomationPage />} />
-            <Route path="team" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="team" element={<TeamPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="activity" element={<ActivityLogsPage />} />
             <Route path="api" element={<ApiIntegrationPage />} />

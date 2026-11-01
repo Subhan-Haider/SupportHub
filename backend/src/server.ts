@@ -39,5 +39,13 @@ async function bootstrap() {
     }
   }
 
+process.on('uncaughtException', (err: any) => {
+  logger.error('Uncaught Exception:', err);
+});
+
+process.on('unhandledRejection', (reason: any) => {
+  logger.error('Unhandled Promise Rejection:', reason);
+});
+
 bootstrap();
 
