@@ -145,10 +145,10 @@ fun submitSupportTicket(name: String, email: String, subject: String, message: S
   -H "Content-Type: application/json" \\
   -H "X-Project-Key: ${selectedKey}" \\
   -d '{
-    "name": "Alex Rivera",
-    "email": "alex@example.com",
-    "subject": "App Sync Problem",
-    "description": "Error code 4012 occurred during sync."
+    "name": "John Doe",
+    "email": "john@example.com",
+    "subject": "Need Help",
+    "description": "I have an inquiry regarding your services."
   }'`,
   };
 

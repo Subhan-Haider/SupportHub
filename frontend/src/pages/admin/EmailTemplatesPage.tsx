@@ -102,17 +102,17 @@ export function EmailTemplatesPage() {
   // Generate live preview with sample data
   const renderPreviewHtml = () => {
     const sampleData: Record<string, string> = {
-      customer_name: 'Alex Rivera',
-      customer_email: 'alex@example.com',
-      ticket_id: 'TKT-20261031-0001',
-      ticket_subject: 'Sample Integration & Verification Test',
+      customer_name: 'Customer Name',
+      customer_email: 'customer@example.com',
+      ticket_id: 'TKT-2026-0001',
+      ticket_subject: 'General Support Inquiry',
       ticket_status: 'Open',
       ticket_priority: 'Normal',
       project_name: 'SupportHub',
-      agent_name: 'Support Team Specialist',
+      agent_name: 'Support Specialist',
       message: 'This is a sample preview message demonstrating template variables substitution and theme styling.',
-      ticket_url: 'https://support.subhanh.com/ticket/TKT-20261031-0001',
-      company_name: 'SupportHub Technologies',
+      ticket_url: 'https://support.subhanh.com/ticket/TKT-2026-0001',
+      company_name: 'SupportHub',
       code: '894210',
     };
 

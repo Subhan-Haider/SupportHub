@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import * as crypto from 'crypto';
+import { encrypt } from '../src/utils/crypto';
 
 const prisma = new PrismaClient();
 
@@ -27,34 +27,17 @@ async function main() {
   }
   console.log('✅ System settings seeded');
 
-  // 2. Default Email Provider
+  // 2. Primary Email Provider (Gmail SMTP)
   const smtpUser = process.env.SMTP_USER || 'pcsome6@gmail.com';
   const smtpPass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || 'kdbcxzrslogzclax';
   const smtpFrom = process.env.SMTP_FROM || process.env.SMTP_FROM_EMAIL || 'support@subhan.tech';
   const smtpFromName = (process.env.SMTP_FROM_NAME || 'SupportHub').replace(/"/g, '');
-  const hasSmtp = Boolean(smtpUser && smtpPass);
-
-  const defaultProvider = await prisma.emailProvider.upsert({
-    where: { id: 'default-mock-provider' },
-    update: { isDefault: !hasSmtp },
-    create: {
-      id: 'default-mock-provider',
-      name: 'Built-in Test Dispatcher (Console & Log)',
-      type: 'mock',
-      fromName: 'SupportHub System',
-      fromEmail: 'support@subhanh.com',
-      replyTo: 'support@subhanh.com',
-      isDefault: !hasSmtp,
-      isEnabled: true,
-    },
-  });
-
-  const encPassword = hasSmtp ? encryptSecret(smtpPass) : null;
+  const encPassword = smtpPass ? encrypt(smtpPass) : null;
 
   await prisma.emailProvider.upsert({
     where: { id: 'smtp-gmail-provider' },
     update: {
-      isDefault: hasSmtp,
+      isDefault: true,
       isEnabled: true,
       username: smtpUser,
       encryptedPassword: encPassword,
@@ -64,7 +47,7 @@ async function main() {
     },
     create: {
       id: 'smtp-gmail-provider',
-      name: 'Primary SMTP (Gmail / Custom)',
+      name: 'Primary SMTP (Gmail)',
       type: 'smtp',
       host: process.env.SMTP_HOST || 'smtp.gmail.com',
       port: parseInt(process.env.SMTP_PORT || '587', 10),
@@ -74,80 +57,57 @@ async function main() {
       fromName: smtpFromName,
       fromEmail: smtpFrom,
       replyTo: smtpFrom,
-      isDefault: hasSmtp,
+      isDefault: true,
       isEnabled: true,
     },
   });
   console.log('✅ Email providers seeded');
 
-  // 3. Projects
+  // 3. Primary Project (SupportHub)
   const primaryProject = await prisma.project.upsert({
     where: { slug: 'supporthub' },
-    update: {},
+    update: {
+      name: 'SupportHub',
+      domain: 'support.subhanh.com',
+      supportEmail: 'support@subhan.tech',
+      emailProviderId: 'smtp-gmail-provider',
+      isDefault: true,
+      enabled: true,
+    },
     create: {
       id: 'proj-supporthub-main',
       name: 'SupportHub',
       slug: 'supporthub',
       description: 'Primary platform support hub for subhanh.com services and inquiries',
       domain: 'support.subhanh.com',
-      supportEmail: 'support@subhanh.com',
+      supportEmail: 'support@subhan.tech',
       publicKey: 'pk_live_supporthub_primary_9021',
       apiSecret: 'sk_live_supporthub_secret_key_8842',
       brandingColor: '#10b981',
       categories: 'General Support,Technical Issue,Billing & Account,Bug Report,Feature Request',
-      notificationEmails: JSON.stringify(['admin@lootops.me', 'support@subhanh.com']),
+      notificationEmails: JSON.stringify(['setupg98@gmail.com', 'admin@lootops.me']),
       isDefault: true,
       enabled: true,
-      emailProviderId: hasSmtp ? 'smtp-gmail-provider' : defaultProvider.id,
-    },
-    update: {
-      emailProviderId: hasSmtp ? 'smtp-gmail-provider' : undefined,
+      emailProviderId: 'smtp-gmail-provider',
     },
   });
+  console.log('✅ Projects seeded (single primary project: SupportHub)');
 
-  const lootdropProject = await prisma.project.upsert({
-    where: { slug: 'lootdrop' },
-    update: {},
+  // 4. External Admin Mappings (Authorized LootOps Users Only)
+  await prisma.externalAdminMapping.upsert({
+    where: { email: 'setupg98@gmail.com' },
+    update: { role: 'super_admin', isActive: true },
     create: {
-      id: 'proj-lootdrop-main',
-      name: 'LootDrop',
-      slug: 'lootdrop',
-      description: 'LootDrop Android & Web platform support',
-      domain: 'lootops.me',
-      supportEmail: 'support@lootops.me',
-      publicKey: 'pk_live_lootdrop_app_9921',
-      apiSecret: 'sk_live_lootdrop_sec_4812',
-      brandingColor: '#3b82f6',
-      categories: 'Gameplay,In-App Purchase,Account Recovery,Bug Report',
-      notificationEmails: JSON.stringify(['admin@lootops.me']),
-      isDefault: false,
-      enabled: true,
+      id: 'admin-setupg98-superadmin',
+      externalUid: 'lootops-superadmin-setupg98',
+      email: 'setupg98@gmail.com',
+      name: 'Super Admin',
+      role: 'super_admin',
+      isActive: true,
     },
   });
 
-  const smartfillProject = await prisma.project.upsert({
-    where: { slug: 'smartfill' },
-    update: {},
-    create: {
-      id: 'proj-smartfill-main',
-      name: 'SmartFill',
-      slug: 'smartfill',
-      description: 'SmartFill Chrome Extension & productivity tool',
-      domain: 'smartfill.app',
-      supportEmail: 'help@smartfill.app',
-      publicKey: 'pk_live_smartfill_web_5103',
-      apiSecret: 'sk_live_smartfill_sec_1092',
-      brandingColor: '#8b5cf6',
-      categories: 'Extension Bug,Billing,Feedback,Sync Problem',
-      notificationEmails: JSON.stringify(['admin@lootops.me']),
-      isDefault: false,
-      enabled: true,
-    },
-  });
-  console.log('✅ Projects seeded');
-
-  // 4. External Admin Mappings
-  const superAdmin = await prisma.externalAdminMapping.upsert({
+  await prisma.externalAdminMapping.upsert({
     where: { email: 'admin@lootops.me' },
     update: { role: 'super_admin', isActive: true },
     create: {
@@ -157,24 +117,9 @@ async function main() {
       name: 'Subhan H',
       role: 'super_admin',
       isActive: true,
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=128&h=128&fit=crop',
     },
   });
-
-  const staffAdmin = await prisma.externalAdminMapping.upsert({
-    where: { email: 'agent@subhanh.com' },
-    update: {},
-    create: {
-      id: 'admin-sarah-staff',
-      externalUid: 'lootops-agent-02',
-      email: 'agent@subhanh.com',
-      name: 'Sarah Jenkins',
-      role: 'admin',
-      isActive: true,
-      avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=128&h=128&fit=crop',
-    },
-  });
-  console.log('✅ Administrators mapped');
+  console.log('✅ Administrators mapped (authorized LootOps users)');
 
   // 5. Email Templates
   const emailTemplates = [
@@ -426,221 +371,7 @@ async function main() {
   }
   console.log('✅ Automation rules seeded');
 
-  // 8. Customers & Sample Tickets with rich conversations
-  const customer1 = await prisma.customer.upsert({
-    where: { email: 'alex.rivera@example.com' },
-    update: {},
-    create: {
-      name: 'Alex Rivera',
-      email: 'alex.rivera@example.com',
-      notes: 'Frequent user of LootDrop. Always provides helpful screenshots.',
-    },
-  });
-
-  const customer2 = await prisma.customer.upsert({
-    where: { email: 'maya.lin@example.com' },
-    update: {},
-    create: {
-      name: 'Maya Lin',
-      email: 'maya.lin@example.com',
-      notes: 'Reported extension sync latency.',
-    },
-  });
-
-  const customer3 = await prisma.customer.upsert({
-    where: { email: 'david.kim@example.com' },
-    update: {},
-    create: {
-      name: 'David Kim',
-      email: 'david.kim@example.com',
-    },
-  });
-
-  // Ticket 1: Open, assigned to Subhan H
-  const tkt1 = await prisma.ticket.upsert({
-    where: { reference: 'TKT-20261031-0001' },
-    update: {},
-    create: {
-      reference: 'TKT-20261031-0001',
-      projectId: primaryProject.id,
-      customerId: customer1.id,
-      assignedAdminId: superAdmin.id,
-      subject: 'Unable to sync game saves on Android build v2.4',
-      description: 'Hi team, whenever I click the Cloud Save button in the Android app, I get error code #4012. I have checked my Wi-Fi and re-logged in twice. Any advice?',
-      status: 'open',
-      priority: 'high',
-      category: 'Technical Issue',
-      firstResponseAt: new Date(Date.now() - 3600 * 1000 * 4),
-      createdAt: new Date(Date.now() - 3600 * 1000 * 6),
-      updatedAt: new Date(Date.now() - 3600 * 1000 * 2),
-    },
-  });
-
-  // Messages for Ticket 1
-  await prisma.ticketMessage.createMany({
-    data: [
-      {
-        ticketId: tkt1.id,
-        senderType: 'customer',
-        senderName: 'Alex Rivera',
-        senderEmail: 'alex.rivera@example.com',
-        body: 'Hi team, whenever I click the Cloud Save button in the Android app, I get error code #4012. I have checked my Wi-Fi and re-logged in twice. Any advice?',
-        isInternal: false,
-        createdAt: new Date(Date.now() - 3600 * 1000 * 6),
-      },
-      {
-        ticketId: tkt1.id,
-        senderType: 'admin',
-        senderName: 'Subhan H',
-        senderEmail: 'admin@lootops.me',
-        adminId: superAdmin.id,
-        body: 'Internal note: checked backend auth logs for user UID lootops-usr-441. Token expiration check passed. Seems like an SSL pinning issue with the new certificate on older Android SDK 30.',
-        isInternal: true,
-        createdAt: new Date(Date.now() - 3600 * 1000 * 5),
-      },
-      {
-        ticketId: tkt1.id,
-        senderType: 'admin',
-        senderName: 'Subhan H',
-        senderEmail: 'admin@lootops.me',
-        adminId: superAdmin.id,
-        body: 'Hi Alex, thanks for reporting this. We identified an issue with the certificate chain on older Android versions. A hotfix (v2.4.1) has been pushed to the internal test track. Could you update your build and verify?',
-        isInternal: false,
-        createdAt: new Date(Date.now() - 3600 * 1000 * 4),
-      },
-      {
-        ticketId: tkt1.id,
-        senderType: 'customer',
-        senderName: 'Alex Rivera',
-        senderEmail: 'alex.rivera@example.com',
-        body: 'Thanks for the quick response! Updating to v2.4.1 right now to test.',
-        isInternal: false,
-        createdAt: new Date(Date.now() - 3600 * 1000 * 2),
-      },
-    ],
-  });
-
-  // Ticket 2: New, Unassigned
-  const tkt2 = await prisma.ticket.upsert({
-    where: { reference: 'TKT-20261031-0002' },
-    update: {},
-    create: {
-      reference: 'TKT-20261031-0002',
-      projectId: smartfillProject.id,
-      customerId: customer2.id,
-      subject: 'Inquiry regarding team workspace licenses',
-      description: 'Hello, our team of 15 engineers is looking to adopt SmartFill across our department. Do you provide centralized billing and volume licensing discounts?',
-      status: 'new',
-      priority: 'normal',
-      category: 'Billing & Account',
-      createdAt: new Date(Date.now() - 3600 * 1000 * 1),
-      updatedAt: new Date(Date.now() - 3600 * 1000 * 1),
-    },
-  });
-
-  await prisma.ticketMessage.create({
-    data: {
-      ticketId: tkt2.id,
-      senderType: 'customer',
-      senderName: 'Maya Lin',
-      senderEmail: 'maya.lin@example.com',
-      body: 'Hello, our team of 15 engineers is looking to adopt SmartFill across our department. Do you provide centralized billing and volume licensing discounts?',
-      isInternal: false,
-      createdAt: new Date(Date.now() - 3600 * 1000 * 1),
-    },
-  });
-
-  // Ticket 3: Resolved
-  const tkt3 = await prisma.ticket.upsert({
-    where: { reference: 'TKT-20261031-0003' },
-    update: {},
-    create: {
-      reference: 'TKT-20261031-0003',
-      projectId: lootdropProject.id,
-      customerId: customer3.id,
-      assignedAdminId: staffAdmin.id,
-      subject: 'Duplicate charge during season pass checkout',
-      description: 'I was charged twice on my credit card for the season pass.',
-      status: 'resolved',
-      priority: 'urgent',
-      category: 'Billing & Account',
-      firstResponseAt: new Date(Date.now() - 3600 * 1000 * 20),
-      resolvedAt: new Date(Date.now() - 3600 * 1000 * 8),
-      createdAt: new Date(Date.now() - 3600 * 1000 * 22),
-      updatedAt: new Date(Date.now() - 3600 * 1000 * 8),
-    },
-  });
-
-  await prisma.ticketMessage.createMany({
-    data: [
-      {
-        ticketId: tkt3.id,
-        senderType: 'customer',
-        senderName: 'David Kim',
-        senderEmail: 'david.kim@example.com',
-        body: 'I was charged twice on my credit card for the season pass.',
-        isInternal: false,
-        createdAt: new Date(Date.now() - 3600 * 1000 * 22),
-      },
-      {
-        ticketId: tkt3.id,
-        senderType: 'admin',
-        senderName: 'Sarah Jenkins',
-        senderEmail: 'agent@subhanh.com',
-        adminId: staffAdmin.id,
-        body: 'Hello David, we confirmed the duplicate transaction and have voided the second charge immediately. It should appear back on your card statement within 2-3 business days.',
-        isInternal: false,
-        createdAt: new Date(Date.now() - 3600 * 1000 * 20),
-      },
-    ],
-  });
-
-  // Tags
-  await prisma.ticketTag.upsert({
-    where: { ticketId_name: { ticketId: tkt1.id, name: 'android' } },
-    update: {},
-    create: { ticketId: tkt1.id, name: 'android' },
-  });
-  await prisma.ticketTag.upsert({
-    where: { ticketId_name: { ticketId: tkt1.id, name: 'sync-issue' } },
-    update: {},
-    create: { ticketId: tkt1.id, name: 'sync-issue' },
-  });
-  await prisma.ticketTag.upsert({
-    where: { ticketId_name: { ticketId: tkt3.id, name: 'refunded' } },
-    update: {},
-    create: { ticketId: tkt3.id, name: 'refunded' },
-  });
-
-  // Activity logs
-  await prisma.activityLog.createMany({
-    data: [
-      {
-        adminId: superAdmin.id,
-        action: 'admin.login',
-        targetType: 'admin',
-        targetId: superAdmin.id,
-        details: JSON.stringify({ ip: '127.0.0.1', method: 'lootops_sso' }),
-      },
-      {
-        adminId: superAdmin.id,
-        action: 'ticket.reply',
-        targetType: 'ticket',
-        targetId: tkt1.id,
-        details: JSON.stringify({ reference: 'TKT-20261031-0001', recipient: 'alex.rivera@example.com' }),
-      },
-      {
-        adminId: staffAdmin.id,
-        action: 'ticket.status_change',
-        targetType: 'ticket',
-        targetId: tkt3.id,
-        details: JSON.stringify({ from: 'in_progress', to: 'resolved' }),
-      },
-    ],
-  });
-
-  console.log('✅ Sample tickets and activity logs seeded');
-  console.log('🚀 SupportHub database seed completed successfully!');
+  console.log('🚀 SupportHub database seed completed successfully (production ready, zero demo data)!');
 }
 
 main()
@@ -651,4 +382,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-

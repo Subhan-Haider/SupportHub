@@ -266,7 +266,7 @@ export function ProjectsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <Input
                   label="Project Name"
-                  placeholder="e.g. SmartFill"
+                  placeholder="e.g. My Website"
                   value={formName}
                   onChange={(e) => {
                     setFormName(e.target.value);
@@ -278,7 +278,7 @@ export function ProjectsPage() {
                 />
                 <Input
                   label="Identifier Slug"
-                  placeholder="smartfill"
+                  placeholder="my-website"
                   value={formSlug}
                   onChange={(e) => setFormSlug(e.target.value.toLowerCase())}
                   disabled={Boolean(editingProject)}
@@ -297,14 +297,14 @@ export function ProjectsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <Input
                   label="Domain (Optional)"
-                  placeholder="smartfill.app"
+                  placeholder="example.com"
                   value={formDomain}
                   onChange={(e) => setFormDomain(e.target.value)}
                 />
                 <Input
                   label="Support Email"
                   type="email"
-                  placeholder="help@smartfill.app"
+                  placeholder="support@example.com"
                   value={formSupportEmail}
                   onChange={(e) => setFormSupportEmail(e.target.value)}
                   required
@@ -327,7 +327,7 @@ export function ProjectsPage() {
 
                 <Input
                   label="Notification Admin Emails"
-                  placeholder="admin@lootops.me, team@smartfill.app"
+                  placeholder="admin@lootops.me"
                   value={formNotificationEmails}
                   onChange={(e) => setFormNotificationEmails(e.target.value)}
                 />
