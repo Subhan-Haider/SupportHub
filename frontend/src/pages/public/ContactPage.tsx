@@ -99,9 +99,15 @@ export function ContactPage() {
       try {
         const res = await api.get('/projects/public');
         if (res.data.success && res.data.projects.length > 0) {
-          const list: PublicProject[] = res.data.projects;
+          const projectsFromApi: PublicProject[] = res.data.projects;
+          const allOthersProject = projectsFromApi.find(
+            (project) => project.name.trim().toLowerCase() === 'all others',
+          );
+          const list = allOthersProject
+            ? [allOthersProject, ...projectsFromApi.filter((project) => project.id !== allOthersProject.id)]
+            : projectsFromApi;
           setProjects(list);
-          const defaultProj = list.find((p) => p.isDefault) || list[0];
+          const defaultProj = allOthersProject || list.find((project) => project.isDefault) || list[0];
           setSelectedProject(defaultProj);
           setValue('projectKey', defaultProj.publicKey);
 
@@ -388,10 +394,10 @@ export function ContactPage() {
                 {/* Optional Multi-Project / Service Selector if multiple projects configured */}
                 {projects.length > 1 && (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Regarding Service / App
+                    <label className="mb-2.5 block text-sm font-semibold text-slate-900">
+                      What do you need help with?
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="group" aria-label="Choose a service">
                       {projects.map((proj) => {
                         const isSelected = selectedProject?.id === proj.id;
                         return (
@@ -399,18 +405,22 @@ export function ContactPage() {
                             key={proj.id}
                             type="button"
                             onClick={() => handleProjectSelect(proj)}
-                            className={`p-2.5 rounded-xl border text-left transition-all ${isSelected
-                              ? 'border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-600 text-emerald-950'
-                              : 'border-slate-200 bg-slate-50/50 hover:bg-slate-100/70 text-slate-700'
-                              }`}
+                            aria-pressed={isSelected}
+                            className={`flex min-h-12 items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
+                              isSelected
+                                ? 'border-emerald-600 bg-emerald-50/70 shadow-sm text-emerald-950'
+                                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'
+                            }`}
                           >
-                            <div className="flex items-center gap-2">
-                              <span
-                                className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: proj.brandingColor || '#10b981' }}
-                              />
-                              <span className="text-xs font-semibold truncate">{proj.name}</span>
-                            </div>
+                            <span
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                                isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300 bg-white'
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {isSelected && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{proj.name}</span>
                           </button>
                         );
                       })}

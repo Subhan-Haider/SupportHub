@@ -24,7 +24,7 @@ import {
   FileText,
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
+  User,
   X,
   Search,
   Mail,
@@ -141,7 +141,7 @@ export function TicketTrackingPage() {
       } else {
         setError(
           err.response?.data?.error?.message ||
-            'Verification required to view this ticket. Please verify your email.'
+          'Verification required to view this ticket. Please verify your email.'
         );
       }
       setStage('lookup');
@@ -372,24 +372,20 @@ export function TicketTrackingPage() {
 
             {/* Active Verified Sessions Section (3-day remembered sessions) */}
             {activeSessions.length > 0 && (
-              <section className="mb-6 overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm">
-                <div className="flex items-start gap-3 border-b border-emerald-100 bg-emerald-50/70 px-4 py-3.5">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-700 ring-1 ring-emerald-100">
-                    <ShieldCheck className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-slate-900">Verified tickets</h3>
-                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                        {activeSessions.length} ready
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs leading-5 text-slate-600">
-                      Open a ticket without requesting another code.
-                    </p>
-                  </div>
+              <div className="mb-6 p-4 rounded-xl bg-emerald-50/90 border border-emerald-200/90 shadow-2xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                    Active 3-Day Verified Sessions
+                  </span>
+                  <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-200/70 px-2 py-0.5 rounded-full">
+                    No OTP needed
+                  </span>
                 </div>
-                <div className="space-y-2 p-3">
+                <p className="text-[11px] text-emerald-800/90 mb-3 leading-relaxed">
+                  Your email is already verified for the following ticket(s). Click to open instantly:
+                </p>
+                <div className="space-y-2">
                   {activeSessions.map((s) => (
                     <button
                       key={s.reference}
@@ -399,26 +395,25 @@ export function TicketTrackingPage() {
                         if (s.email) setEmail(s.email);
                         loadTicket(s.reference, s.token);
                       }}
-                      aria-label={`Open ticket ${s.reference}${s.subject ? `: ${s.subject}` : ''}`}
-                      className="group flex min-h-[58px] w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left transition-all hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 bg-white rounded-lg border border-emerald-200 hover:border-emerald-500 hover:shadow-xs transition-all text-left cursor-pointer group"
                     >
-                      <div className="min-w-0 flex-1">
-                        <span className="block truncate font-mono text-xs font-bold text-slate-900 group-hover:text-emerald-700">
+                      <div className="truncate pr-2">
+                        <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-emerald-700">
                           {s.reference}
                         </span>
                         {s.subject && (
-                          <span className="mt-0.5 block truncate text-xs text-slate-500">
-                            {s.subject}
+                          <span className="text-[11px] text-slate-500 ml-2 truncate">
+                            — {s.subject}
                           </span>
                         )}
                       </div>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
-                        <ArrowRight className="h-4 w-4" />
+                      <span className="text-xs font-bold text-emerald-600 group-hover:text-emerald-700 flex items-center gap-1 shrink-0">
+                        Open &rarr;
                       </span>
                     </button>
                   ))}
                 </div>
-              </section>
+              </div>
             )}
 
             <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
@@ -675,20 +670,18 @@ export function TicketTrackingPage() {
                 return (
                   <div
                     key={msg.id}
-                    className={`rounded-2xl border p-5 sm:p-6 shadow-[0_14px_35px_-30px_rgba(15,23,42,0.35)] transition-colors ${
-                      isAdmin
-                        ? 'bg-emerald-50/40 border-emerald-200/80 ml-0 sm:ml-8'
-                        : 'bg-white border-slate-200 mr-0 sm:mr-8'
-                    }`}
+                    className={`rounded-2xl border p-5 sm:p-6 shadow-[0_14px_35px_-30px_rgba(15,23,42,0.35)] transition-colors ${isAdmin
+                      ? 'bg-emerald-50/40 border-emerald-200/80 ml-0 sm:ml-8'
+                      : 'bg-white border-slate-200 mr-0 sm:mr-8'
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-100">
                       <div className="flex items-center gap-2.5">
                         <div
-                          className={`w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold shrink-0 ${
-                            isAdmin
-                              ? 'bg-emerald-600 text-white shadow-2xs'
-                              : 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80'
-                          }`}
+                          className={`w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold shrink-0 ${isAdmin
+                            ? 'bg-emerald-600 text-white shadow-2xs'
+                            : 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80'
+                            }`}
                         >
                           {isAdmin ? (
                             (msg.admin?.avatarUrl || msg.avatarUrl) && !failedAvatars[msg.id] ? (

@@ -46,10 +46,7 @@ export function AdminLayout() {
   const [profileSuccessMsg, setProfileSuccessMsg] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const displayAvatar =
-    admin?.avatarUrl && !admin.avatarUrl.includes('unavatar.io')
-      ? admin.avatarUrl
-      : '/default-avatar.jpg';
+  const displayAvatar = admin?.avatarUrl || '/default-avatar.jpg';
 
   React.useEffect(() => {
     setAvatarFailed(false);
@@ -57,8 +54,7 @@ export function AdminLayout() {
 
   const handleOpenProfileModal = () => {
     setEditName(admin?.name || '');
-    const cleanAvatar = admin?.avatarUrl?.includes('unavatar.io') ? '' : admin?.avatarUrl || '';
-    setEditAvatarUrl(cleanAvatar);
+    setEditAvatarUrl(admin?.avatarUrl || '');
     setProfileSuccessMsg('');
     setProfileModalOpen(true);
   };
@@ -96,7 +92,7 @@ export function AdminLayout() {
       const cleanAvatar = editAvatarUrl.trim();
       await updateProfile({
         name: editName.trim(),
-        avatarUrl: cleanAvatar && !cleanAvatar.includes('unavatar.io') ? cleanAvatar : null,
+        avatarUrl: cleanAvatar || null,
       });
       setProfileSuccessMsg('Profile updated successfully!');
       setTimeout(() => {
