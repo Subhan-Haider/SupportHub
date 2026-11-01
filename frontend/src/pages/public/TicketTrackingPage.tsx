@@ -8,6 +8,7 @@ import { TicketStatusBadge } from '../../components/shared/TicketStatusBadge';
 import { PriorityBadge } from '../../components/shared/PriorityBadge';
 import { PublicFooter } from '../../components/public/PublicFooter';
 import { formatDate, formatBytes } from '../../lib/utils';
+import logoImg from '@/assets/logo.png';
 import {
   getStoredTicketToken,
   saveCustomerTicketSession,
@@ -305,7 +306,7 @@ export function TicketTrackingPage() {
       <header className="bg-[#f7f8f7] border-b border-slate-200/70 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           <Link to="/" className="flex items-center gap-2 shrink-0">
-            <img src="/logo.png" alt="SupportHub Logo" className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl object-contain shadow-xs shadow-emerald-600/20 shrink-0" />
+            <img src={logoImg} alt="SupportHub Logo" className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl object-contain shadow-xs shadow-emerald-600/20 shrink-0" />
             <span className="font-bold text-slate-900 tracking-tight text-sm sm:text-base shrink-0">SupportHub</span>
           </Link>
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">

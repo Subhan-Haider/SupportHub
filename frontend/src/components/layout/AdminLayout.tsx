@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useToast } from '../ui/Toast';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import logoImg from '@/assets/logo.png';
 import {
   LayoutDashboard,
   Ticket,
@@ -223,7 +224,7 @@ export function AdminLayout() {
         {/* Brand header */}
         <div className="h-16 px-6 border-b border-slate-100 flex items-center justify-between">
           <Link to="/admin/dashboard" className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="SupportHub Logo" className="w-8 h-8 rounded-lg object-contain shadow-xs" />
+            <img src={logoImg} alt="SupportHub Logo" className="w-8 h-8 rounded-lg object-contain shadow-xs" />
             <div className="flex flex-col">
               <span className="font-bold text-slate-900 text-sm tracking-tight leading-tight">
                 SupportHub
@@ -328,7 +329,7 @@ export function AdminLayout() {
           <div className="relative w-72 max-w-[80vw] bg-white flex flex-col h-full shadow-2xl">
             <div className="h-16 px-5 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <img src="/logo.png" alt="SupportHub Logo" className="w-7 h-7 rounded-lg object-contain shadow-xs" />
+                <img src={logoImg} alt="SupportHub Logo" className="w-7 h-7 rounded-lg object-contain shadow-xs" />
                 <div className="flex flex-col">
                   <span className="font-bold text-slate-900 text-sm">SupportHub</span>
                   <span className="text-[10px] text-emerald-600 font-semibold tracking-wider uppercase">Admin Center</span>

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { useAuth } from '../../lib/auth';
+import logoImg from '@/assets/logo.png';
 
 export function AdminLoginPage() {
   const { admin, isLoading, login, forgotPassword } = useAuth();
@@ -63,7 +64,7 @@ export function AdminLoginPage() {
       <header className="border-b border-slate-200/70">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="inline-flex items-center gap-3 font-semibold tracking-tight text-slate-900 hover:text-emerald-700">
-            <img src="/logo.png" alt="SupportHub Logo" className="h-8 w-8 rounded-xl object-contain shadow-sm shadow-emerald-600/20" />
+            <img src={logoImg} alt="SupportHub Logo" className="h-8 w-8 rounded-xl object-contain shadow-sm shadow-emerald-600/20" />
             SupportHub
           </Link>
           <Link to="/" className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-white hover:text-emerald-700">

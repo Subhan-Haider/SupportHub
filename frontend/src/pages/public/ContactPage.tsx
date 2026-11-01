@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/button';
 import { PublicFooter } from '../../components/public/PublicFooter';
 import { formatBytes } from '../../lib/utils';
 import { saveCustomerTicketSession } from '../../lib/customerSession';
+import logoImg from '@/assets/logo.png';
 import {
   Send,
   UploadCloud,
@@ -265,7 +266,7 @@ export function ContactPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
             <img
-              src="/logo.png"
+              src={logoImg}
               alt="SupportHub Logo"
               className="w-8 h-8 rounded-xl object-contain shadow-xs shadow-emerald-600/20"
             />

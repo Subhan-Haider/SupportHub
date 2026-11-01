@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Shield } from 'lucide-react';
 import { PublicFooter } from '../../components/public/PublicFooter';
+import logoImg from '@/assets/logo.png';
 
 export function PrivacyPage() {
   return (
@@ -9,7 +10,7 @@ export function PrivacyPage() {
       <header className="bg-[#f7f8f7] border-b border-slate-200/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
-            <img src="/logo.png" alt="SupportHub Logo" className="w-8 h-8 rounded-xl object-contain shadow-xs shadow-emerald-600/20" />
+            <img src={logoImg} alt="SupportHub Logo" className="w-8 h-8 rounded-xl object-contain shadow-xs shadow-emerald-600/20" />
             <span className="font-bold text-slate-900 tracking-tight text-base group-hover:text-emerald-700 transition-colors">SupportHub</span>
           </Link>
           <Link to="/" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
