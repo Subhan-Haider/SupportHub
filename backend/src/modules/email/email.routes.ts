@@ -195,8 +195,8 @@ router.post('/admin/providers/:id/test', authenticateAdmin, async (req: Request,
       sendResult = await provider.sendEmail({
         to: recipient,
         subject: 'SupportHub Email Connection Test',
-        html: '<div style="font-family: sans-serif; padding: 20px;"><h2>Test Successful</h2><p>Your SupportHub email provider connection is active and sending successfully!</p></div>',
-        text: 'Your SupportHub email provider connection is active and sending successfully!',
+        html: '<p style="margin:0 0 16px;font-size:15px;color:#1e293b;">Hello,</p><p style="margin:0 0 16px;font-size:15px;color:#334155;">Your SupportHub email provider connection is active and sending successfully.</p><p style="margin:24px 0 0;font-size:14px;color:#64748b;">SupportHub System</p>',
+        text: 'Hello,\n\nYour SupportHub email provider connection is active and sending successfully.\n\nSupportHub System',
       });
     }
 

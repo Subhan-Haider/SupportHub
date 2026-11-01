@@ -214,10 +214,7 @@ export function EmailTemplatesPage() {
                     onChange={(e) => setTheme(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-emerald-500"
                   >
-                    <option value="minimal_light">Minimal Light</option>
-                    <option value="modern_business">Modern Business</option>
-                    <option value="premium_dark">Premium Dark</option>
-                    <option value="corporate_blue">Corporate Blue</option>
+                    <option value="minimal_light">Simple &amp; Clean Email</option>
                   </select>
                 </div>
               </div>
