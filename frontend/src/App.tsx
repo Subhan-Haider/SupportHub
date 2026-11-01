@@ -25,6 +25,7 @@ import { AnalyticsPage } from './pages/admin/AnalyticsPage';
 import { ActivityLogsPage } from './pages/admin/ActivityLogsPage';
 import { ApiIntegrationPage } from './pages/admin/ApiIntegrationPage';
 import { SettingsPage } from './pages/admin/SettingsPage';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 
 export function App() {
   return (
@@ -39,7 +40,9 @@ export function App() {
           <Route path="/ticket/:reference" element={<TicketTrackingPage />} />
           <Route path="/ticket/lookup" element={<TicketTrackingPage />} />
 
-          {/* Admin Dashboard Routes (Direct Access - No Login Required) */}
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+
+          {/* Admin routes require an authenticated LootOps administrator. */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardOverviewPage />} />

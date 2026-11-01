@@ -10,9 +10,11 @@ async function bootstrap() {
     logger.info('Connected to database successfully.');
 
     const server = app.listen(env.PORT, () => {
-      logger.info(`🚀 SupportHub Server listening on http://localhost:${env.PORT}`);
-      logger.info(`API Base: http://localhost:${env.PORT}/api/v1`);
-      logger.info(`Health check: http://localhost:${env.PORT}/api/health`);
+      logger.info(`🚀 SupportHub Unified Server listening on http://localhost:${env.PORT}`);
+      logger.info(`🌐 Web Application: http://localhost:${env.PORT}/`);
+      logger.info(`🛡️ Admin Dashboard: http://localhost:${env.PORT}/admin`);
+      logger.info(`⚡ API Base: http://localhost:${env.PORT}/api/v1`);
+      logger.info(`❤️ Health check: http://localhost:${env.PORT}/api/health`);
     });
 
     const shutdown = async () => {

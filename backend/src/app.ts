@@ -2,6 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import path from 'path';
+import fs from 'fs';
 import { env } from './config/env';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -22,6 +24,7 @@ export const app = express();
 // Security & Parsing
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: false,
 }));
 
 app.use(cors({
@@ -118,8 +121,31 @@ app.use('/api/v1/activity', activityRoutes);
 app.use('/api/v1/settings', settingsRoutes);
 app.use('/api/v1/attachments', attachmentsRoutes);
 
-// 404 Handler
-app.use((req, res) => {
+// Combined Single Server: Serve Frontend Static Files & SPA Fallback
+const candidateDistPaths = [
+  path.resolve(__dirname, '../../frontend/dist'),
+  path.resolve(process.cwd(), '../frontend/dist'),
+  path.resolve(process.cwd(), 'frontend/dist'),
+  path.resolve(__dirname, '../public'),
+];
+
+const frontendDistPath = candidateDistPaths.find((p) => fs.existsSync(p));
+
+if (frontendDistPath) {
+  // Serve static assets (js, css, images, svgs)
+  app.use(express.static(frontendDistPath));
+
+  // SPA fallback for all browser navigation routes
+  app.get('*', (req, res, next) => {
+    if (req.originalUrl.startsWith('/api')) {
+      return next();
+    }
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+}
+
+// 404 Handler for undefined API routes
+app.use('/api', (req, res) => {
   res.status(404).json({
     success: false,
     error: {
@@ -127,6 +153,20 @@ app.use((req, res) => {
       message: `The requested endpoint '${req.method} ${req.originalUrl}' does not exist.`,
     },
   });
+});
+
+// Generic 404 Handler if frontend dist is not built yet
+app.use((req, res) => {
+  if (req.originalUrl.startsWith('/api')) {
+    return res.status(404).json({
+      success: false,
+      error: {
+        code: 'ROUTE_NOT_FOUND',
+        message: `The requested endpoint '${req.method} ${req.originalUrl}' does not exist.`,
+      },
+    });
+  }
+  res.status(404).send('SupportHub: Frontend not built yet. Run "npm run build" in frontend directory.');
 });
 
 // Central Error Handler
