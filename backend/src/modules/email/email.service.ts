@@ -110,7 +110,8 @@ export class EmailService {
       }
 
       case 'mailhub': {
-        const key = providerRecord.encryptedApiKey ? decrypt(providerRecord.encryptedApiKey) : '';
+        const localKey = providerRecord.isDefault ? env.MAILHUB_API_KEY : '';
+        const key = localKey || (providerRecord.encryptedApiKey ? decrypt(providerRecord.encryptedApiKey) : '');
         return { provider: new MailhubProvider(providerRecord.name, key, providerRecord.replyTo), providerRecord };
       }
 

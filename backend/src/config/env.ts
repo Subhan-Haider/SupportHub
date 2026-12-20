@@ -2,12 +2,14 @@ import dotenv from 'dotenv';
 import path from 'path';
 
 const cloudPort = process.env.PORT;
+dotenv.config({ path: path.join(__dirname, '../../.env.local') });
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 if (cloudPort) {
   process.env.PORT = cloudPort;
 }
 
 export const env = {
+  MAILHUB_API_KEY: process.env.MAILHUB_API_KEY?.trim() || '',
   PORT: process.env.PORT ? parseInt(process.env.PORT, 10) : 4000,
   NODE_ENV: process.env.NODE_ENV || 'development',
   DATABASE_URL: process.env.DATABASE_URL || 'file:./dev.db',
