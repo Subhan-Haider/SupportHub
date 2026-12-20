@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/button';
 import { PublicFooter } from '../../components/public/PublicFooter';
 import { formatBytes } from '../../lib/utils';
 import { saveCustomerTicketSession } from '../../lib/customerSession';
-import logoImg from '@/assets/logo.png';
+import logoImg from '@/assets/supporthub.svg';
 import {
   Send,
   UploadCloud,
@@ -264,17 +264,15 @@ export function ContactPage() {
       {/* Top Header */}
       <header className="bg-[#f7f8f7] border-b border-slate-200/70 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3 group">
-            <img
-              src={logoImg}
-              alt="SupportHub Logo"
-              className="w-8 h-8 rounded-xl object-contain shadow-xs shadow-emerald-600/20"
-            />
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 tracking-tight text-base group-hover:text-emerald-700 transition-colors">
-                SupportHub
-              </span>
-            </div>
+          <Link
+            to="/"
+            aria-label="SupportHub home"
+            className="group inline-flex min-h-11 items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600"
+          >
+            <img src={logoImg} alt="" className="size-9 sm:size-10" />
+            <span className="text-lg font-extrabold leading-none tracking-[-0.045em] text-slate-950 sm:text-xl">
+              Support<span className="text-emerald-700">Hub</span>
+            </span>
           </Link>
 
           <div className="flex items-center gap-3">
