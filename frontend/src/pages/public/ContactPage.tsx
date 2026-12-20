@@ -1,3 +1,4 @@
+import SupportHubName from '../../components/SupportHubName';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -271,7 +272,7 @@ export function ContactPage() {
           >
             <img src={logoImg} alt="" className="size-9 sm:size-10" />
             <span className="text-lg font-extrabold leading-none tracking-[-0.045em] text-slate-950 sm:text-xl">
-              Support<span className="text-emerald-700">Hub</span>
+              <SupportHubName />
             </span>
           </Link>
 

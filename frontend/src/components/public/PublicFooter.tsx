@@ -1,3 +1,5 @@
+import SupportHubName from '../../components/SupportHubName';
+import logoImg from '@/assets/supporthub.svg';
 import React from 'react';
 import { Link } from 'react-router-dom';
 
@@ -9,8 +11,8 @@ export function PublicFooter() {
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <div className="flex flex-wrap items-center text-xs text-slate-500" style={{ columnGap: 12, rowGap: 4 }}>
           <Link to="/" className="inline-flex items-center gap-2 font-semibold text-slate-800 transition-colors hover:text-emerald-700">
-            <img src="/logo.png" alt="SupportHub Logo" className="h-6 w-6 rounded-md object-contain" />
-            SupportHub
+            <img src={logoImg} alt="" className="h-6 w-6 shrink-0" />
+            <SupportHubName />
           </Link>
           <span aria-hidden="true" className="text-slate-300">·</span>
           <span>&copy; {currentYear} <strong className="font-semibold text-slate-700">SupportHub</strong>. S. Tech Studio. All rights reserved.</span>
