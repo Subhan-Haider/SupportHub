@@ -86,7 +86,7 @@ export function EmailProvidersPage() {
         port: type === 'smtp' || type === 'gmail_smtp' ? Number(port) : undefined,
         username: type === 'smtp' || type === 'gmail_smtp' ? username : undefined,
         password: type === 'smtp' || type === 'gmail_smtp' ? password : undefined,
-        apiKey: type === 'resend' || type === 'sendgrid' ? apiKey : undefined,
+        apiKey: type === 'mailhub' || type === 'resend' || type === 'sendgrid' ? apiKey : undefined,
         fromName,
         fromEmail,
         replyTo,
@@ -157,7 +157,7 @@ export function EmailProvidersPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Email Provider Settings</h1>
           <p className="text-xs text-slate-500 mt-1">
-            Configure SMTP, Gmail, Resend, SendGrid, and SES delivery backends with AES-256 credential encryption.
+            Configure Mailhub, SMTP, Gmail, Resend, SendGrid, and SES delivery backends with AES-256 credential encryption.
           </p>
         </div>
 
@@ -337,6 +337,7 @@ export function EmailProvidersPage() {
                 >
                   <option value="smtp">Standard SMTP (Nodemailer)</option>
                   <option value="gmail_smtp">Gmail SMTP</option>
+                  <option value="mailhub">Mailhub API</option>
                   <option value="resend">Resend API</option>
                   <option value="sendgrid">SendGrid API</option>
                   <option value="ses">Amazon SES</option>
@@ -357,11 +358,11 @@ export function EmailProvidersPage() {
                 </>
               )}
 
-              {(type === 'resend' || type === 'sendgrid') && (
+              {(type === 'mailhub' || type === 'resend' || type === 'sendgrid') && (
                 <Input
                   label="API Key"
                   type="password"
-                  placeholder="re_... or SG...."
+                  placeholder="Enter provider API key"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   required
@@ -370,7 +371,7 @@ export function EmailProvidersPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <Input label="Sender Name" value={fromName} onChange={(e) => setFromName(e.target.value)} required />
-                <Input label="Sender Email" type="email" value={fromEmail} onChange={(e) => setFromEmail(e.target.value)} required />
+                <Input label={type === 'mailhub' ? 'Reply-to Email' : 'Sender Email'} type="email" value={fromEmail} onChange={(e) => setFromEmail(e.target.value)} required />
               </div>
 
               <div className="flex items-center gap-2 pt-2">

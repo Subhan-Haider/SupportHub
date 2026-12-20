@@ -1,3 +1,4 @@
+import { MailhubProvider } from './providers/mailhub.provider';
 import { prisma } from '../../database/client';
 import { env } from '../../config/env';
 import { decrypt } from '../../utils/crypto';
@@ -106,6 +107,11 @@ export class EmailService {
           }),
           providerRecord,
         };
+      }
+
+      case 'mailhub': {
+        const key = providerRecord.encryptedApiKey ? decrypt(providerRecord.encryptedApiKey) : '';
+        return { provider: new MailhubProvider(providerRecord.name, key, providerRecord.replyTo), providerRecord };
       }
 
       case 'resend': {

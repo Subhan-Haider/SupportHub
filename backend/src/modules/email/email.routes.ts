@@ -40,7 +40,7 @@ router.post('/admin/providers', authenticateAdmin, requireRole(['super_admin', '
   try {
     const schema = z.object({
       name: z.string().min(2),
-      type: z.enum(['smtp', 'gmail_smtp', 'resend', 'sendgrid', 'ses', 'mock']),
+      type: z.enum(['smtp', 'gmail_smtp', 'mailhub', 'resend', 'sendgrid', 'ses', 'mock']),
       host: z.string().optional(),
       port: z.number().optional(),
       username: z.string().optional(),
@@ -56,6 +56,9 @@ router.post('/admin/providers', authenticateAdmin, requireRole(['super_admin', '
     });
 
     const data = schema.parse(req.body);
+    if (data.type === 'mailhub' && !data.apiKey?.trim()) {
+      return res.status(400).json({ success: false, message: 'Mailhub API key required' });
+    }
 
     if (data.isDefault) {
       await prisma.emailProvider.updateMany({
@@ -76,7 +79,7 @@ router.post('/admin/providers', authenticateAdmin, requireRole(['super_admin', '
         encryption: data.encryption || 'tls',
         fromName: data.fromName,
         fromEmail: data.fromEmail,
-        replyTo: data.replyTo,
+        replyTo: data.replyTo || (data.type === 'mailhub' ? data.fromEmail : undefined),
         isDefault: data.isDefault ?? false,
         isEnabled: data.isEnabled ?? true,
         region: data.region,
